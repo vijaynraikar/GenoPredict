@@ -349,26 +349,29 @@ async def predict(
             import random
             from datetime import datetime, timezone
 
-            user_ctx = _get_current_user_from_header(authorization, db=db)
-            analysis_id = f"ANL-{random.randint(10000, 99999)}"
-            sample_id = f"SAM-{random.randint(100000, 999999)}"
+            try:
+                user_ctx = _get_current_user_from_header(authorization, db=db)
+                analysis_id = f"ANL-{random.randint(10000, 99999)}"
+                sample_id = f"SAM-{random.randint(100000, 999999)}"
 
-            orm_analysis = DNAAnalysis(
-                analysis_id=analysis_id,
-                lab_id=user_ctx["lab_id"],
-                user_id=user_ctx["user_id"],
-                sample_id=sample_id,
-                dna_sequence=request.sequence,
-                sequence_length=result["sequence_length"],
-                predicted_disease=result["predicted_disease"],
-                confidence_score=result["confidence"],
-                probability_distribution=json.dumps(result["all_predictions"]),
-                model_version=f"GenomeAI {result['model']} v2.0",
-                analysis_status="completed",
-                analysis_timestamp=datetime.now(timezone.utc),
-            )
-            db.add(orm_analysis)
-            db.commit()
+                orm_analysis = DNAAnalysis(
+                    analysis_id=analysis_id,
+                    lab_id=user_ctx["lab_id"],
+                    user_id=user_ctx["user_id"],
+                    sample_id=sample_id,
+                    dna_sequence=request.sequence,
+                    sequence_length=result["sequence_length"],
+                    predicted_disease=result["predicted_disease"],
+                    confidence_score=result["confidence"],
+                    probability_distribution=json.dumps(result["all_predictions"]),
+                    model_version=f"GenomeAI {result['model']} v2.0",
+                    analysis_status="completed",
+                    analysis_timestamp=datetime.now(timezone.utc),
+                )
+                db.add(orm_analysis)
+                db.commit()
+            except HTTPException:
+                pass  # Skip if user is not authenticated or db fallback removed user
 
             add_record(
                 sequence=request.sequence,
@@ -382,8 +385,6 @@ async def predict(
                 shap_explanation=result.get("shap_explanation"),
                 blast_data=result.get("blast"),
             )
-        except HTTPException:
-            raise
         except Exception as exc:
             logger.warning(f"Failed to save prediction history: {exc}")
 
@@ -394,6 +395,8 @@ async def predict(
     except FileNotFoundError as e:
         logger.error(f"Prediction model weights or data not found: {e}")
         raise HTTPException(status_code=503, detail={"message": str(e)})
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.exception("Unexpected prediction failure")
         raise HTTPException(
@@ -505,6 +508,8 @@ async def predict_extended(
 
     except ValueError as e:
         raise HTTPException(status_code=400, detail={"message": str(e)})
+    except HTTPException:
+        raise
     except Exception:
         logger.exception("Unexpected extended prediction failure")
         raise HTTPException(
@@ -643,6 +648,8 @@ async def predict_report(
 
     except ValueError as e:
         raise HTTPException(status_code=400, detail={"message": str(e)})
+    except HTTPException:
+        raise
     except Exception:
         logger.exception("Unexpected report generation failure")
         raise HTTPException(

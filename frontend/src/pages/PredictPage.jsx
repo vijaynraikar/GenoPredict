@@ -19,7 +19,7 @@ import AnalysisProgressModal from '../components/AnalysisProgressModal';
 import SupportingEvidenceSummary from '../components/Predict/SupportingEvidenceSummary';
 import { useToast } from '../context/ToastContext';
 
-import { predictSequence, downloadPredictionReport, fetchHealth, fetchModelMetrics } from '../api/client';
+import { predictSequenceExtended, downloadPredictionReport, fetchHealth, fetchModelMetrics } from '../api/client';
 
 const SAMPLE_201_SEQUENCE =
   'A'.repeat(50) + 'T'.repeat(50) + 'G'.repeat(50) + 'C'.repeat(50) + 'A';
@@ -140,7 +140,7 @@ export default function PredictPage() {
     }
     setIsAnalyzing(true);
     try {
-      const res = await predictSequence(cleanedSeq, { model: selectedModel, explain: true });
+      const res = await predictSequenceExtended(cleanedSeq, { model: selectedModel });
       if (res && res.success) {
         setResult(res.result);
         showSuccess(`Inference complete: ${res.result.predicted_disease}`);

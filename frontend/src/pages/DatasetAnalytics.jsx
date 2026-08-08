@@ -76,7 +76,7 @@ export default function DatasetAnalytics() {
   const diseaseDistro = a.class_distribution
     ? Object.entries(a.class_distribution).map(([name, value]) => ({
         name,
-        count: typeof value === 'number' ? value : parseInt(value) || 0
+        count: value?.count ?? (typeof value === 'number' ? value : parseInt(value) || 0)
       }))
     : [];
 
@@ -86,7 +86,7 @@ export default function DatasetAnalytics() {
   const nucFreq = a.nucleotide_frequency
     ? Object.entries(a.nucleotide_frequency).map(([base, freq]) => ({
         base,
-        frequency: typeof freq === 'number' ? freq : parseFloat(freq) || 0
+        frequency: freq?.percentage ? freq.percentage / 100 : (typeof freq === 'number' ? freq : parseFloat(freq) || 0)
       }))
     : [];
 

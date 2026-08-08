@@ -159,9 +159,11 @@ export default function HistoryPage() {
                       <Button variant="ghost" size="sm" icon={Eye} onClick={() => setSelectedRecord(item)}>
                         Details
                       </Button>
-                      <Button variant="ghost" size="sm" icon={Download} onClick={() => handleDownloadReport(item)}>
-                        PDF
-                      </Button>
+                      {item.sequence && item.sequence.length >= 201 && (
+                        <Button variant="ghost" size="sm" icon={Download} onClick={() => handleDownloadReport(item)}>
+                          PDF
+                        </Button>
+                      )}
                       <Button variant="danger" size="sm" icon={Trash2} onClick={() => handleDelete(item.id)}>
                         Delete
                       </Button>

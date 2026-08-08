@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useMemo } from 'react';
 import { Search, Copy, Check, Filter } from 'lucide-react';
 import GlassCard from './GlassCard';
 
-export default function NucleotideViewer({
+const NucleotideViewer = React.memo(function NucleotideViewer({
   sequence = '',
   mutations = [], // [{ position: 25, ref: 'A', alt: 'T', gene: 'BRCA1' }]
   chunkSize = 10,
@@ -12,8 +11,14 @@ export default function NucleotideViewer({
   const [filterMutationOnly, setFilterMutationOnly] = useState(false);
   const [searchPos, setSearchPos] = useState('');
 
-  const cleanSeq = String(sequence).replace(/\s+/g, '').toUpperCase();
-  const bases = cleanSeq.split('');
+  const { cleanSeq, bases, mutationPositions } = useMemo(() => {
+    const cleaned = String(sequence).replace(/\s+/g, '').toUpperCase();
+    return {
+      cleanSeq: cleaned,
+      bases: cleaned.split(''),
+      mutationPositions: new Set(mutations.map((m) => m.position || m.pos))
+    };
+  }, [sequence, mutations]);
 
   const baseColors = {
     A: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40 hover:bg-cyan-500/30',
@@ -27,8 +32,6 @@ export default function NucleotideViewer({
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
-
-  const mutationPositions = new Set(mutations.map((m) => m.position || m.pos));
 
   return (
     <GlassCard className="w-full">
@@ -75,10 +78,9 @@ export default function NucleotideViewer({
           {bases.map((base, idx) => {
             const isMutation = mutationPositions.has(idx + 1);
             return (
-              <motion.div
+              <div
                 key={idx}
-                whileHover={{ scale: 1.15 }}
-                className={`relative px-2 py-1 rounded-md border font-bold text-center transition-all ${
+                className={`relative px-2 py-1 rounded-md border font-bold text-center transition-all hover:scale-110 hover:z-10 ${
                   isMutation
                     ? 'bg-rose-600 text-white border-rose-400 shadow-[0_0_12px_rgba(244,63,94,0.6)] animate-pulse'
                     : baseColors[base] || 'bg-slate-800 text-slate-300 border-slate-700'
@@ -89,11 +91,13 @@ export default function NucleotideViewer({
                 <span className="absolute -top-2 left-1/2 transform -translate-x-1/2 text-[9px] text-slate-400 opacity-60">
                   {(idx + 1) % 10 === 0 ? idx + 1 : ''}
                 </span>
-              </motion.div>
+              </div>
             );
           })}
         </div>
       </div>
     </GlassCard>
   );
-}
+});
+
+export default NucleotideViewer;

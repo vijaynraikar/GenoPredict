@@ -313,13 +313,13 @@ def add_history_record(
 
     try:
         ts = current_iso_time()
-        seq_short = str(sequence)[:100]
+        # Do not truncate sequence, as it is required for PDF report generation later
         all_pred_str = json.dumps(all_predictions[:5]) if all_predictions else "[]"
         blast_str = json.dumps(blast_data) if blast_data else None
 
         rec = AnalysisHistory(
             timestamp=ts,
-            sequence=seq_short,
+            sequence=str(sequence),
             predicted_disease=predicted_disease,
             confidence=float(confidence),
             confidence_level=confidence_level,

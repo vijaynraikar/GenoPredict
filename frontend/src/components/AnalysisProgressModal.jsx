@@ -15,8 +15,11 @@ export default function AnalysisProgressModal({ isOpen, modelName = '1D-CNN v2.0
   useEffect(() => {
     if (!isOpen) {
       setCurrentStep(0);
+      document.body.style.overflow = 'auto';
       return;
     }
+
+    document.body.style.overflow = 'hidden';
 
     const timer1 = setTimeout(() => setCurrentStep(1), 600);
     const timer2 = setTimeout(() => setCurrentStep(2), 1400);
@@ -30,6 +33,7 @@ export default function AnalysisProgressModal({ isOpen, modelName = '1D-CNN v2.0
       clearTimeout(timer2);
       clearTimeout(timer3);
       clearTimeout(timer4);
+      document.body.style.overflow = 'auto';
     };
   }, [isOpen, onComplete]);
 
