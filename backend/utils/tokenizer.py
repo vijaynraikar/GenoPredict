@@ -20,18 +20,31 @@ def _clean_sequence(sequence: str) -> str:
         raise ValueError("DNA sequence is required.")
 
     text = str(sequence)
-    # Remove FASTA header if present
+    # Remove FASTA header lines starting with >
     text = re.sub(r"^>.*$", "", text, flags=re.MULTILINE)
+    # Remove GenBank header keywords and line annotations (e.g., LOCUS, DEFINITION, ORIGIN, //)
+    text = re.sub(r"\b(LOCUS|DEFINITION|ACCESSION|VERSION|KEYWORDS|SOURCE|ORGANISM|FEATURES|ORIGIN|//)\b.*", "", text, flags=re.IGNORECASE | re.MULTILINE)
+    # Remove digits/line numbers (e.g. 1 61 121 in NCBI sequence blocks)
+    text = re.sub(r"\d+", "", text)
     # Remove all whitespace characters (spaces, tabs, newlines)
     cleaned = re.sub(r"\s+", "", text).upper()
     return cleaned
+
+
+def get_reverse_complement(sequence: str) -> str:
+    """Compute the reverse complement of a DNA sequence."""
+    cleaned = _clean_sequence(sequence)
+    comp = {"A": "T", "T": "A", "G": "C", "C": "G", "N": "N"}
+    return "".join(comp.get(b, "N") for b in reversed(cleaned))
 
 
 def validate_dna_sequence(sequence: str, *, min_length: int = MIN_LENGTH) -> str:
     cleaned = _clean_sequence(sequence)
 
     if len(cleaned) < min_length:
-        raise ValueError("DNA sequence must contain at least 201 nucleotides.")
+        raise ValueError(
+            f"DNA sequence must contain at least {min_length} nucleotides (received {len(cleaned)} valid bp)."
+        )
 
     for position, nucleotide in enumerate(cleaned, start=1):
         if nucleotide not in TOKEN_MAP:

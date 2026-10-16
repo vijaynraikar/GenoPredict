@@ -186,24 +186,32 @@ def _predict_proba_tc(tokens: np.ndarray, model_type: str) -> np.ndarray:
 
 
 def generate_explanation_text(shap_result: dict, disease_name: str) -> str:
-    """Generate a human-readable explanation from SHAP results."""
+    """Generate a human-readable clinical explanation from SHAP results."""
     regions = shap_result.get("top_influential_regions", [])
     if not regions:
         return (
-            f"The model's prediction for {disease_name} is based on the overall sequence pattern."
+            f"The model's prediction for {disease_name} is based on the overall sequence pattern across the 201-bp window."
         )
 
     top = regions[0]
+    top_pos_str = (
+        f"Position {top['start'] + 1}"
+        if top['start'] == top['end']
+        else f"Positions {top['start'] + 1}-{top['end'] + 1}"
+    )
     explanation = (
-        f"Positions {top['start'] + 1}-{top['end'] + 1} contributed the most towards "
-        f"{disease_name} prediction. "
+        f"{top_pos_str} contributed the most towards the {disease_name} classification. "
     )
 
     if len(regions) > 1:
         second = regions[1]
+        second_pos_str = (
+            f"position {second['start'] + 1}"
+            if second['start'] == second['end']
+            else f"positions {second['start'] + 1}-{second['end'] + 1}"
+        )
         explanation += (
-            f"Additional influential region detected at positions "
-            f"{second['start'] + 1}-{second['end'] + 1}. "
+            f"An additional influential sequence region was identified at {second_pos_str}. "
         )
 
     contributions = shap_result.get("top_contributions", [])
@@ -211,7 +219,7 @@ def generate_explanation_text(shap_result: dict, disease_name: str) -> str:
         top_pos = contributions[0]
         explanation += (
             f"Nucleotide '{top_pos['nucleotide']}' at position {top_pos['position'] + 1} "
-            f"had the highest individual contribution ({top_pos['contribution_percent']}%)."
+            f"had the highest individual feature influence ({top_pos['contribution_percent']}%)."
         )
 
     return explanation

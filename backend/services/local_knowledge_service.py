@@ -141,10 +141,10 @@ DEFAULT_DISEASE_GENE_MAP = {
         "summary": "Splicing factor 3b subunit 1 recurrently mutated in myelodysplastic syndromes and MDS/MPN.",
     },
     "type 2 diabetes": {
-        "gene": "TCF7L2",
-        "chr": "10",
+        "gene": "TCF7L2 / INS / KCNJ11 / ABCC8 / GCK / HNF1A / PPARG",
+        "chr": "10 / 11 / 7 / 12",
         "coords": "chr10:112950250-113167576",
-        "summary": "Transcription factor 7 like 2 strongly associated with susceptibility to Type 2 Diabetes.",
+        "summary": "Transcription factor 7 like 2 (TCF7L2), Insulin (INS), KCNJ11, ABCC8, GCK, and HNF1A variants associated with impaired pancreatic beta-cell function and Type 2 Diabetes susceptibility.",
     },
 }
 

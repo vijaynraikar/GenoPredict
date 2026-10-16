@@ -4,25 +4,19 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard, Dna, Clock, FileCheck, FileText, Users, Building2,
   Settings, Info, LogOut, ChevronLeft, ChevronRight, User, ShieldCheck, X,
-  Stethoscope, Eye, Cpu, Sliders, BarChart2, Layers
+  Stethoscope, Eye, Cpu, Sliders, BarChart2, Layers, Bot, Sparkles
 } from 'lucide-react';
 import { fetchCurrentUser, logoutUser } from '../api/client';
+import UserProfileModal from './UserProfileModal';
 
 const sidebarNavLinks = [
   { label: 'Dashboard', to: '/', icon: LayoutDashboard },
   { label: 'New Analysis', to: '/analysis', icon: Dna },
-  { label: 'Doctor Portal', to: '/doctor-dashboard', icon: Stethoscope },
-  { label: 'DNA Visualizer', to: '/dna-visualizer', icon: Eye },
-  { label: 'Mutation Analysis', to: '/mutation-analysis', icon: Sliders },
-  { label: 'Evidence', to: '/evidence', icon: FileCheck },
+  { label: 'AI Assistant', to: '/chat', icon: Bot },
   { label: 'History', to: '/history', icon: Clock },
   { label: 'Reports', to: '/reports', icon: FileText },
-  { label: 'AI Models', to: '/model-dashboard', icon: Cpu },
-  { label: 'Dataset Analytics', to: '/dataset-analytics', icon: BarChart2 },
-  { label: 'Research Workbench', to: '/research-dashboard', icon: Layers },
   { label: 'Users', to: '/users', icon: Users },
   { label: 'Lab Settings', to: '/lab-management', icon: Building2 },
-  { label: 'Settings', to: '/settings', icon: Settings },
   { label: 'API Docs', to: '/about', icon: Info },
 ];
 
@@ -34,8 +28,10 @@ export default function Sidebar({
 }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [userProfile, setUserProfile] = useState({
-    name: 'Dr. Sarah Jenkins',
+    name: 'Suhani',
+    email: 'molecules',
     role: 'Administrator',
     labName: 'Central Genomics Institute',
   });
@@ -47,7 +43,8 @@ export default function Sidebar({
         const data = await fetchCurrentUser();
         if (mounted && data.user) {
           setUserProfile({
-            name: data.user.full_name || 'Dr. Sarah Jenkins',
+            name: data.user.full_name || 'Suhani',
+            email: data.user.email || 'molecules',
             role: data.user.role || 'Administrator',
             labName: data.laboratory?.name || 'Central Genomics Institute',
           });
@@ -70,36 +67,35 @@ export default function Sidebar({
   };
 
   const SidebarContent = ({ isMobile = false }) => (
-    <div className="h-full flex flex-col justify-between p-4">
-      <div>
-        {/* Toggle Collapse Header */}
-        <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-800/60">
-          {!collapsed || isMobile ? (
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Navigation</span>
-          ) : (
-            <span />
-          )}
+    <div className="h-full flex flex-col p-4 overflow-hidden">
+      {/* Toggle Collapse Header */}
+      <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-800/60 shrink-0">
+        {!collapsed || isMobile ? (
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Navigation</span>
+        ) : (
+          <span />
+        )}
 
-          {!isMobile ? (
-            <button
-              onClick={onToggleCollapse}
-              className="p-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
-              title={collapsed ? 'Expand Sidebar (280px)' : 'Collapse Sidebar (88px)'}
-            >
-              {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-            </button>
-          ) : (
-            <button
-              onClick={onCloseMobile}
-              className="p-1.5 rounded-xl bg-slate-900 text-slate-400 hover:text-white"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
+        {!isMobile ? (
+          <button
+            onClick={onToggleCollapse}
+            className="p-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-slate-200 transition-colors cursor-pointer shrink-0"
+            title={collapsed ? 'Expand Sidebar (280px)' : 'Collapse Sidebar (88px)'}
+          >
+            {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+          </button>
+        ) : (
+          <button
+            onClick={onCloseMobile}
+            className="p-1.5 rounded-xl bg-slate-900 text-slate-400 hover:text-white shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
 
-        {/* Navigation Items */}
-        <nav className="space-y-1.5">
+      {/* Navigation Items */}
+      <nav className="space-y-1.5 flex-1 overflow-y-auto min-h-0 pr-1 pb-4">
           {sidebarNavLinks.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.to);
@@ -127,19 +123,22 @@ export default function Sidebar({
             );
           })}
         </nav>
-      </div>
 
       {/* User Profile Footer */}
-      <div className="border-t border-slate-800/80 pt-3">
+      <div className="border-t border-slate-800/80 pt-3 mt-2 shrink-0">
         {(!collapsed || isMobile) && (
-          <div className="mb-3 p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div
+            onClick={() => setProfileModalOpen(true)}
+            className="mb-3 p-3 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-emerald-500/40 hover:bg-slate-900 cursor-pointer transition-all duration-200 group"
+            title="Click to view user details"
+          >
             <div className="flex items-center gap-2 mb-1.5">
-              <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-bold text-xs shrink-0">
+              <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-bold text-xs shrink-0 group-hover:scale-105 transition-transform">
                 <User className="w-4 h-4" />
               </div>
               <div className="overflow-hidden">
-                <p className="text-xs font-bold text-slate-100 truncate">{userProfile.name}</p>
-                <p className="text-[10px] text-slate-400 truncate">{userProfile.labName}</p>
+                <p className="text-xs font-bold text-slate-100 truncate group-hover:text-emerald-400 transition-colors">{userProfile.name}</p>
+                <p className="text-[10px] text-slate-400 truncate">{userProfile.email || userProfile.labName}</p>
               </div>
             </div>
             <span className="inline-block px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
@@ -199,6 +198,12 @@ export default function Sidebar({
           </div>
         )}
       </AnimatePresence>
+
+      {/* User Details Modal */}
+      <UserProfileModal
+        isOpen={profileModalOpen}
+        onClose={() => setProfileModalOpen(false)}
+      />
     </>
   );
 }

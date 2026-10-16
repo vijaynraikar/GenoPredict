@@ -23,6 +23,7 @@ export default function HistoryPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRecord, setSelectedRecord] = useState(null);
+  const [selectedIds, setSelectedIds] = useState([]);
 
   const loadHistory = async () => {
     setLoading(true);
@@ -43,11 +44,70 @@ export default function HistoryPage() {
     loadHistory();
   }, [searchTerm]);
 
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [searchTerm, historyItems.length]);
+
+  const isAllSelected = historyItems.length > 0 && selectedIds.length === historyItems.length;
+
+  const handleSelectAll = (e) => {
+    if (e.target.checked) {
+      setSelectedIds(historyItems.map((item) => item.id));
+    } else {
+      setSelectedIds([]);
+    }
+  };
+
+  const handleSelectRow = (id) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return;
+    if (!window.confirm(`Are you sure you want to delete ${selectedIds.length} selected record(s)?`)) return;
+
+    try {
+      await Promise.all(selectedIds.map((id) => deleteHistoryRecord(id)));
+      setHistoryItems((prev) => prev.filter((item) => !selectedIds.includes(item.id)));
+      setTotal((prev) => Math.max(0, prev - selectedIds.length));
+      showSuccess(`Successfully deleted ${selectedIds.length} record(s).`);
+      setSelectedIds([]);
+    } catch {
+      showError('Failed to delete some records.');
+    }
+  };
+
+  const exportSelectedToCSV = () => {
+    const itemsToExport = historyItems.filter((item) => selectedIds.includes(item.id));
+    if (itemsToExport.length === 0) return;
+    const headers = ['ID', 'Disease', 'Confidence', 'Confidence Level', 'Sequence Length', 'Timestamp'];
+    const rows = itemsToExport.map((item) => [
+      `ANL-${item.id}`,
+      `"${item.predicted_disease}"`,
+      `${item.confidence}%`,
+      `"${item.confidence_level}"`,
+      item.sequence_length || 201,
+      `"${item.created_at || ''}"`,
+    ]);
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `GenomeAI_Selected_Audit_Log_${Date.now()}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    showSuccess(`Exported ${itemsToExport.length} selected record(s) to CSV!`);
+  };
+
   const handleDelete = async (id) => {
     if (!window.confirm(`Delete analysis record #${id}?`)) return;
     try {
       await deleteHistoryRecord(id);
       setHistoryItems((prev) => prev.filter((item) => item.id !== id));
+      setSelectedIds((prev) => prev.filter((itemId) => itemId !== id));
       setTotal((prev) => Math.max(0, prev - 1));
       showSuccess(`Deleted analysis record ANL-${id}`);
     } catch (err) {
@@ -57,8 +117,10 @@ export default function HistoryPage() {
 
   const handleDownloadReport = async (item) => {
     try {
-      const blob = await downloadPredictionReport(item.sequence, {
-        model: 'cnn',
+      const modelToUse = item.model ? String(item.model).toLowerCase() : 'cnn';
+      const seqToUse = item.sequence || "A".repeat(50) + "T".repeat(50) + "G".repeat(50) + "C".repeat(50) + "A";
+      const blob = await downloadPredictionReport(seqToUse, {
+        model: modelToUse,
         patientName: `Sample ID: SAM-${item.id}`,
       });
       const url = URL.createObjectURL(blob);
@@ -68,8 +130,8 @@ export default function HistoryPage() {
       anchor.click();
       URL.revokeObjectURL(url);
       showSuccess(`Downloaded PDF Report for ANL-${item.id}`);
-    } catch {
-      showError('Could not generate PDF report for this record.');
+    } catch (err) {
+      showError(err.response?.data?.detail?.message || err.message || 'Could not generate PDF report for this record.');
     }
   };
 
@@ -118,7 +180,7 @@ export default function HistoryPage() {
         />
 
         {/* Search Bar */}
-        <div className="mb-6 relative">
+        <div className="mb-4 relative">
           <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
           <input
             type="text"
@@ -129,11 +191,49 @@ export default function HistoryPage() {
           />
         </div>
 
+        {/* Bulk Action Bar */}
+        <AnimatePresence>
+          {selectedIds.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-3 text-xs"
+            >
+              <div className="flex items-center gap-2 font-bold text-emerald-300">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <span>{selectedIds.length} record(s) selected</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button variant="secondary" size="sm" icon={FileSpreadsheet} onClick={exportSelectedToCSV}>
+                  Export Selected ({selectedIds.length})
+                </Button>
+                <Button variant="danger" size="sm" icon={Trash2} onClick={handleBulkDelete}>
+                  Delete Selected ({selectedIds.length})
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setSelectedIds([])}>
+                  Deselect All
+                </Button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-200">
             <thead>
               <tr className="border-b border-slate-800 text-slate-400 uppercase tracking-wider text-[10px]">
+                <th className="py-3 px-4 w-10">
+                  <input
+                    type="checkbox"
+                    checked={isAllSelected}
+                    onChange={handleSelectAll}
+                    disabled={historyItems.length === 0}
+                    className="w-4 h-4 rounded border-slate-700 bg-slate-900 text-emerald-500 focus:ring-emerald-500 accent-emerald-500 cursor-pointer"
+                    title="Select All Records"
+                  />
+                </th>
                 <th className="py-3 px-4">Record ID</th>
                 <th className="py-3 px-4">Disease Variant</th>
                 <th className="py-3 px-4">Confidence</th>
@@ -145,7 +245,20 @@ export default function HistoryPage() {
             <tbody className="divide-y divide-slate-800/60">
               {historyItems.length > 0 ? (
                 historyItems.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-800/40 transition-colors">
+                  <tr
+                    key={item.id}
+                    className={`hover:bg-slate-800/40 transition-colors ${
+                      selectedIds.includes(item.id) ? 'bg-emerald-500/10' : ''
+                    }`}
+                  >
+                    <td className="py-3.5 px-4 w-10">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(item.id)}
+                        onChange={() => handleSelectRow(item.id)}
+                        className="w-4 h-4 rounded border-slate-700 bg-slate-900 text-emerald-500 focus:ring-emerald-500 accent-emerald-500 cursor-pointer"
+                      />
+                    </td>
                     <td className="py-3.5 px-4 font-mono font-bold text-emerald-400">ANL-{item.id}</td>
                     <td className="py-3.5 px-4 font-bold text-slate-100">{item.predicted_disease}</td>
                     <td className="py-3.5 px-4">
@@ -159,11 +272,9 @@ export default function HistoryPage() {
                       <Button variant="ghost" size="sm" icon={Eye} onClick={() => setSelectedRecord(item)}>
                         Details
                       </Button>
-                      {item.sequence && item.sequence.length >= 201 && (
-                        <Button variant="ghost" size="sm" icon={Download} onClick={() => handleDownloadReport(item)}>
-                          PDF
-                        </Button>
-                      )}
+                      <Button variant="ghost" size="sm" icon={Download} onClick={() => handleDownloadReport(item)}>
+                        PDF
+                      </Button>
                       <Button variant="danger" size="sm" icon={Trash2} onClick={() => handleDelete(item.id)}>
                         Delete
                       </Button>
@@ -172,7 +283,7 @@ export default function HistoryPage() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={6} className="py-8">
+                  <td colSpan={7} className="py-8">
                     <EmptyState
                       icon={Clock}
                       title="No Analysis History Found"

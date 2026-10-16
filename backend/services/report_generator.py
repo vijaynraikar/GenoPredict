@@ -1,30 +1,26 @@
-"""Enhanced PDF report generator for GenomeAI.
-
-Professional medical report formatting with:
-- GenomeAI branding
-- Patient name (optional)
-- Prediction, confidence, top predictions
-- Model used, DNA length
-- Mutation summary
-- SHAP explanation summary
-- Clinical disclaimer
-- QR code (SVG-based)
-- Generated timestamp
-"""
+"""Professional clinical genomic analysis report generator for GenomeAI."""
 
 from __future__ import annotations
 
 from datetime import datetime
 from io import BytesIO
+import json
+from pathlib import Path
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 def _get_reportlab():
-    from reportlab.lib.colors import HexColor
-    from reportlab.lib.pagesizes import letter
-    from reportlab.pdfbase.pdfmetrics import stringWidth
-    from reportlab.pdfgen import canvas
-
-    return canvas, letter, HexColor, stringWidth
+    try:
+        from reportlab.lib.colors import HexColor
+        from reportlab.lib.pagesizes import letter
+        from reportlab.pdfbase.pdfmetrics import stringWidth
+        from reportlab.pdfgen import canvas
+        return canvas, letter, HexColor, stringWidth
+    except ImportError:
+        logger.error("ReportLab is not installed.")
+        raise
 
 
 def _draw_wrapped_text(
@@ -59,461 +55,462 @@ def _draw_wrapped_text(
     return y
 
 
+class ReportBuilder:
+    def __init__(self, sequence: str, result: dict, patient_name: str | None = None):
+        self.sequence = str(sequence).strip().upper()
+        self.result = result or {}
+        self.patient_name = patient_name or "Anonymous Patient"
+        self.timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        self.report_id = "GAI-" + datetime.now().strftime("%Y%m%d%H%M%S")
+        
+        self.canvas_module, self.page_size, self.HexColor, self.stringWidth = _get_reportlab()
+        self.buffer = BytesIO()
+        self.pdf = self.canvas_module.Canvas(self.buffer, pagesize=self.page_size)
+        self.page_width, self.page_height = self.page_size
+        
+        self.margin = 48
+        self.y = self.page_height - self.margin
+        self.page_num = 1
+        
+        self.primary_color = self.HexColor("#0F4C81")  # Navy blue
+        self.secondary_color = self.HexColor("#334155")
+        self.text_color = self.HexColor("#0F172A")
+        self.light_text = self.HexColor("#64748B")
+        self.accent_color = self.HexColor("#0D9488") # Teal
+        self.border_color = self.HexColor("#E2E8F0")
+        self.bg_color = self.HexColor("#F8FAFC")
+        self.success_color = self.HexColor("#166534")
+        self.danger_color = self.HexColor("#991B1B")
+
+    def check_page_break(self, required_space: int):
+        if self.y - required_space < self.margin + 40: # 40 for footer
+            self.draw_footer()
+            self.pdf.showPage()
+            self.page_num += 1
+            self.y = self.page_height - self.margin
+            self.draw_header()
+            self.y -= 45
+
+    def draw_header(self):
+        # 1. REPORT HEADER
+        self.pdf.setFillColor(self.primary_color)
+        self.pdf.setFont("Helvetica-Bold", 20)
+        self.pdf.drawString(self.margin, self.page_height - self.margin, "GenomeAI")
+        
+        self.pdf.setFont("Helvetica", 9)
+        self.pdf.setFillColor(self.light_text)
+        self.pdf.drawString(self.margin, self.page_height - self.margin - 16, "Clinical Genomic Analysis Platform")
+        
+        self.pdf.setFillColor(self.primary_color)
+        self.pdf.setFont("Helvetica-Bold", 12)
+        self.pdf.drawRightString(self.page_width - self.margin, self.page_height - self.margin, "AI-Assisted Genomic Analysis Report")
+        
+        self.pdf.setFont("Helvetica", 8)
+        self.pdf.setFillColor(self.light_text)
+        self.pdf.drawRightString(self.page_width - self.margin, self.page_height - self.margin - 12, f"Report ID: {self.report_id}")
+        self.pdf.drawRightString(self.page_width - self.margin, self.page_height - self.margin - 24, f"Generated: {self.timestamp}")
+        
+        # Line separator
+        self.pdf.setStrokeColor(self.border_color)
+        self.pdf.setLineWidth(1)
+        self.pdf.line(self.margin, self.page_height - self.margin - 34, self.page_width - self.margin, self.page_height - self.margin - 34)
+
+    def draw_footer(self):
+        # 19. REPORT FOOTER
+        self.pdf.setStrokeColor(self.border_color)
+        self.pdf.setLineWidth(0.5)
+        self.pdf.line(self.margin, 40, self.page_width - self.margin, 40)
+        
+        self.pdf.setFont("Helvetica", 7)
+        self.pdf.setFillColor(self.light_text)
+        self.pdf.drawString(self.margin, 30, f"GenomeAI | AI-Assisted Genomic Analysis")
+        self.pdf.drawCentredString(self.page_width / 2, 30, f"Report ID: {self.report_id} | Generated: {self.timestamp}")
+        self.pdf.drawRightString(self.page_width - self.margin, 30, f"Page {self.page_num}")
+
+    def draw_section_title(self, title: str):
+        self.check_page_break(30)
+        self.pdf.setFillColor(self.primary_color)
+        self.pdf.setFont("Helvetica-Bold", 11)
+        self.pdf.drawString(self.margin, self.y, title.upper())
+        self.y -= 5
+        self.pdf.setStrokeColor(self.accent_color)
+        self.pdf.setLineWidth(0.5)
+        self.pdf.line(self.margin, self.y, self.page_width - self.margin, self.y)
+        self.y -= 15
+
+    def draw_grid(self, data: list[tuple[str, str]], columns=2, start_x=None, row_height=16):
+        if not start_x:
+            start_x = self.margin
+            
+        col_width = (self.page_width - (2 * self.margin)) / columns
+        
+        rows = [data[i:i + columns] for i in range(0, len(data), columns)]
+        for row in rows:
+            self.check_page_break(row_height)
+            current_x = start_x
+            for label, value in row:
+                self.pdf.setFont("Helvetica-Bold", 8.5)
+                self.pdf.setFillColor(self.secondary_color)
+                self.pdf.drawString(current_x, self.y, str(label))
+                
+                self.pdf.setFont("Helvetica", 8.5)
+                self.pdf.setFillColor(self.text_color)
+                # Offset value based on label width roughly or fixed offset
+                self.pdf.drawString(current_x + 90, self.y, str(value)[:65])
+                
+                current_x += col_width
+            self.y -= row_height
+        self.y -= 5
+
+    def generate(self) -> bytes:
+        self.draw_header()
+        self.y -= 55
+        
+        # 2. PATIENT / SAMPLE INFORMATION
+        self.draw_section_title("Patient / Sample Information")
+        self.draw_grid([
+            ("Patient ID:", "Not provided"),
+            ("Patient Name:", self.patient_name),
+            ("Sample ID:", self.report_id),
+            ("Specimen Type:", "DNA / FASTA"),
+            ("Collection Date:", "Not provided"),
+            ("Received Date:", self.timestamp.split(" ")[0]),
+            ("Analysis Date:", self.timestamp.split(" ")[0]),
+            ("Referring Phys:", "Not provided"),
+            ("Laboratory:", "GenomeAI LIS"),
+            ("Operator:", "Automated Pipeline"),
+        ])
+        
+        # 3. TEST INFORMATION
+        self.draw_section_title("Test Information")
+        self.draw_grid([
+            ("Test:", "AI-Assisted Genomic Disease Classification"),
+            ("Input Type:", "DNA sequence / FASTA"),
+            ("Sequence Length:", f"{len(self.sequence)} bp"),
+            ("Model:", str(self.result.get("model", "Unknown"))),
+            ("Model Version:", "v2.0 (Current)"),
+            ("Analysis Type:", "Disease classification / genomic sequence analysis"),
+            ("Reference Data:", "Local DB / Synthetic"),
+        ])
+        
+        # 4. EXECUTIVE RESULT SUMMARY
+        self.check_page_break(110)
+        self.draw_section_title("Executive Result Summary")
+        
+        box_y = self.y
+        box_h = 75
+        self.pdf.setFillColor(self.bg_color)
+        self.pdf.setStrokeColor(self.border_color)
+        self.pdf.roundRect(self.margin, box_y - box_h, self.page_width - (2*self.margin), box_h, 4, fill=1, stroke=1)
+        
+        conf = self.result.get("confidence", 0.0)
+        pred = str(self.result.get("predicted_disease", "Unknown"))
+        lvl = str(self.result.get("confidence_level", "Not available"))
+        mod = str(self.result.get("model", "Unknown"))
+        
+        self.pdf.setFillColor(self.primary_color)
+        self.pdf.setFont("Helvetica-Bold", 10)
+        self.pdf.drawString(self.margin + 15, box_y - 20, "PRIMARY PREDICTION")
+        self.pdf.setFont("Helvetica-Bold", 14)
+        self.pdf.drawString(self.margin + 15, box_y - 38, pred)
+        
+        # Additional summary metrics
+        self.pdf.setFont("Helvetica-Bold", 8)
+        self.pdf.setFillColor(self.light_text)
+        self.pdf.drawString(self.margin + 300, box_y - 20, "CONFIDENCE")
+        self.pdf.setFont("Helvetica-Bold", 12)
+        self.pdf.setFillColor(self.text_color)
+        self.pdf.drawString(self.margin + 300, box_y - 35, f"{conf}%")
+        
+        self.pdf.setFont("Helvetica-Bold", 8)
+        self.pdf.setFillColor(self.light_text)
+        self.pdf.drawString(self.margin + 400, box_y - 20, "CATEGORY")
+        self.pdf.setFont("Helvetica", 10)
+        self.pdf.setFillColor(self.text_color)
+        self.pdf.drawString(self.margin + 400, box_y - 35, lvl)
+        
+        self.pdf.setFont("Helvetica-Bold", 8)
+        self.pdf.setFillColor(self.light_text)
+        self.pdf.drawString(self.margin + 15, box_y - 60, f"MODEL: {mod} | SEQUENCE LENGTH: {len(self.sequence)} bp | REPORT STATUS: Completed")
+        
+        self.y = box_y - box_h - 20
+
+        # 5. DNA SEQUENCE QUALITY / QC
+        self.draw_section_title("DNA Sequence Quality / QC")
+        
+        valid_chars = set("ATGC")
+        a_count = self.sequence.count("A")
+        t_count = self.sequence.count("T")
+        g_count = self.sequence.count("G")
+        c_count = self.sequence.count("C")
+        n_count = self.sequence.count("N")
+        total = len(self.sequence)
+        invalid = sum(1 for char in self.sequence if char not in valid_chars and char != "N")
+        gc = round(((g_count + c_count) / max(1, total)) * 100, 1)
+        status = "Pass" if invalid == 0 and total >= 201 else "Fail"
+
+        self.draw_grid([
+            ("Sequence Length:", f"{total} bp"),
+            ("Valid Nucleotides:", str(total - invalid)),
+            ("Invalid Nucleotides:", str(invalid)),
+            ("A count:", str(a_count)),
+            ("T count:", str(t_count)),
+            ("G count:", str(g_count)),
+            ("C count:", str(c_count)),
+            ("N count:", str(n_count)),
+            ("GC percentage:", f"{gc}%"),
+            ("Validation Status:", status),
+        ])
+
+        # 6. AI MODEL ANALYSIS
+        self.draw_section_title("AI Model Analysis")
+        self.draw_grid([
+            ("Model Name:", mod),
+            ("Architecture:", "Deep Neural Network"),
+            ("Model Version:", "v2.0"),
+            ("Input Sequence:", f"{total} bp"),
+            ("Number of Classes:", "9"),
+            ("Inference Latency:", f"{self.result.get('inference_time_ms', 'Not available')} ms"),
+        ])
+        
+        # 7. PREDICTION RESULTS & 8. TOP PREDICTIONS
+        self.draw_section_title("Prediction Results & Top Predictions")
+        all_preds = self.result.get("all_predictions", [])
+        if not all_preds:
+            self.pdf.setFont("Helvetica-Oblique", 9)
+            self.pdf.setFillColor(self.text_color)
+            self.pdf.drawString(self.margin, self.y, "Prediction probabilities not available.")
+            self.y -= 15
+        else:
+            self.pdf.setFont("Helvetica-Bold", 8)
+            self.pdf.setFillColor(self.light_text)
+            self.pdf.drawString(self.margin, self.y, "RANK")
+            self.pdf.drawString(self.margin + 40, self.y, "CLASSIFICATION")
+            self.pdf.drawString(self.margin + 300, self.y, "PROBABILITY")
+            self.y -= 12
+            
+            for i, p in enumerate(all_preds[:5], 1):
+                self.check_page_break(20)
+                dis = str(p.get("disease", "Unknown"))
+                prob = float(p.get("probability", 0.0))
+                
+                self.pdf.setFont("Helvetica", 9)
+                self.pdf.setFillColor(self.text_color)
+                self.pdf.drawString(self.margin, self.y, str(i))
+                self.pdf.drawString(self.margin + 40, self.y, dis)
+                self.pdf.drawString(self.margin + 300, self.y, f"{prob}%")
+                
+                # Progress bar
+                bar_x = self.margin + 360
+                bar_w = 100
+                bar_h = 6
+                self.pdf.setFillColor(self.bg_color)
+                self.pdf.rect(bar_x, self.y + 1, bar_w, bar_h, fill=1, stroke=0)
+                self.pdf.setFillColor(self.accent_color if i == 1 else self.light_text)
+                self.pdf.rect(bar_x, self.y + 1, bar_w * (prob / 100.0), bar_h, fill=1, stroke=0)
+                
+                self.y -= 16
+        self.y -= 10
+
+        # 9. MUTATION / VARIANT INFORMATION
+        self.draw_section_title("Mutation / Variant Information")
+        mut = self.result.get("mutation_summary")
+        self.pdf.setFont("Helvetica", 9)
+        self.pdf.setFillColor(self.text_color)
+        if mut:
+            self.y = _draw_wrapped_text(self.pdf, mut, self.margin, self.y, self.page_width - (2*self.margin), 12, "Helvetica", 9)
+        else:
+            self.pdf.drawString(self.margin, self.y, "No reportable variant information was identified by the current analysis pipeline.")
+            self.y -= 12
+        self.y -= 10
+
+        # 10. BLAST / SEQUENCE SIMILARITY
+        self.draw_section_title("Sequence Similarity Analysis (BLAST)")
+        blast = self.result.get("blast")
+        if blast:
+            b_status = blast.get("status", "unknown")
+            if b_status == "completed" and "top_hit" in blast:
+                hit = blast["top_hit"]
+                self.draw_grid([
+                    ("BLAST Status:", "Completed"),
+                    ("Program:", "blastn"),
+                    ("Database:", "nt (NCBI Nucleotide)"),
+                    ("Best Match:", str(hit.get("gene", "N/A"))),
+                    ("E-value:", str(hit.get("evalue", "N/A"))),
+                    ("Identity:", f"{hit.get('identity', 0)}%"),
+                    ("Accession:", str(hit.get("accession", "N/A"))),
+                    ("Alignment Length:", f"{hit.get('alignment_length', 0)} bp"),
+                ])
+                if "description" in hit:
+                    self.y = _draw_wrapped_text(self.pdf, f"Description: {hit['description']}", self.margin, self.y, self.page_width - (2*self.margin), 12, "Helvetica", 9)
+            else:
+                self.pdf.setFont("Helvetica-Bold", 9)
+                self.pdf.setFillColor(self.danger_color)
+                self.pdf.drawString(self.margin, self.y, "BLAST analysis was not completed.")
+                self.y -= 12
+                self.pdf.setFont("Helvetica", 9)
+                self.pdf.setFillColor(self.text_color)
+                err = blast.get("error", "An unknown error occurred during BLAST alignment.")
+                self.y = _draw_wrapped_text(self.pdf, f"Reason: {err}", self.margin, self.y, self.page_width - (2*self.margin), 12, "Helvetica", 9)
+        else:
+            self.pdf.setFont("Helvetica", 9)
+            self.pdf.setFillColor(self.text_color)
+            self.pdf.drawString(self.margin, self.y, "BLAST analysis was not completed.")
+            self.y -= 12
+            self.y = _draw_wrapped_text(self.pdf, "Reason: BLAST data not available in prediction result.", self.margin, self.y, self.page_width - (2*self.margin), 12, "Helvetica", 9)
+        self.y -= 10
+
+        # 11. EXPLAINABILITY
+        shap = self.result.get("shap_explanation")
+        if shap:
+            self.draw_section_title("AI Explainability (Model feature contribution)")
+            self.pdf.setFont("Helvetica", 9)
+            self.pdf.setFillColor(self.text_color)
+            self.y = _draw_wrapped_text(self.pdf, shap, self.margin, self.y, self.page_width - (2*self.margin), 12, "Helvetica", 9)
+            self.y -= 10
+
+        # 12. GENOMIC EVIDENCE
+        self.draw_section_title("Genomic Evidence")
+        evi = self.result.get("evidence")
+        if evi:
+            self.draw_grid([
+                ("Source:", ", ".join(evi.get("sources", ["Local DB"]))),
+                ("Gene:", str(evi.get("gene", "N/A"))),
+                ("Variant:", str(evi.get("variant", "N/A"))),
+                ("Clinical Significance:", str(evi.get("clinical_significance", "N/A"))),
+            ])
+            if "evidence_summary" in evi:
+                self.y = _draw_wrapped_text(self.pdf, f"Description: {evi['evidence_summary']}", self.margin, self.y, self.page_width - (2*self.margin), 12, "Helvetica", 9)
+        else:
+            self.pdf.setFont("Helvetica", 9)
+            self.pdf.setFillColor(self.text_color)
+            self.pdf.drawString(self.margin, self.y, "No supporting external evidence was retrieved.")
+            self.y -= 12
+        self.y -= 10
+
+        # 13. INTERPRETATION
+        self.draw_section_title("AI Interpretation")
+        interp = (
+            f"The submitted DNA sequence was analyzed using the GenomeAI AI classification pipeline. "
+            f"The model classified the sequence as {pred} with a confidence of {conf}%. "
+            f"This result should not be interpreted as a definitive clinical diagnosis. "
+            f"It is a computationally derived prediction based on deep learning pattern recognition."
+        )
+        self.pdf.setFont("Helvetica", 9)
+        self.pdf.setFillColor(self.text_color)
+        self.y = _draw_wrapped_text(self.pdf, interp, self.margin, self.y, self.page_width - (2*self.margin), 12, "Helvetica", 9)
+        self.y -= 10
+
+        # 14. LIMITATIONS
+        self.draw_section_title("Limitations")
+        limitations = [
+            "- AI prediction is model-dependent and does not establish clinical diagnosis.",
+            "- Sequence quality, length, and sequencing artifacts directly affect results.",
+            "- Model training data may not represent all genomic populations or novel variants.",
+            "- External database availability may affect BLAST and evidence retrieval.",
+            "- AI predictions require independent clinical and genetic confirmation.",
+            "- Results should be interpreted by qualified clinical professionals."
+        ]
+        self.pdf.setFont("Helvetica", 9)
+        self.pdf.setFillColor(self.text_color)
+        for lim in limitations:
+            self.check_page_break(15)
+            self.pdf.drawString(self.margin + 10, self.y, lim)
+            self.y -= 14
+        self.y -= 10
+
+        # 15. TECHNICAL DETAILS
+        self.draw_section_title("Technical Details")
+        self.draw_grid([
+            ("Preprocessing:", "K-mer Tokenizer (k=3)"),
+            ("Sequence Length:", f"{total} bp"),
+            ("Model Architecture:", mod),
+            ("Inference Time:", f"{self.result.get('inference_time_ms', 'Not available')} ms"),
+            ("Software Version:", "GenomeAI v2.0-core"),
+            ("API Version:", "v1.0"),
+        ])
+
+        # 16. QUALITY / VALIDATION INFORMATION
+        self.draw_section_title("Quality / Validation Information")
+        
+        metrics_path = Path(__file__).resolve().parents[2] / "trained_models" / "model_metrics.json"
+        acc = "Not available"
+        f1 = "Not available"
+        train = "Not available"
+        
+        if metrics_path.exists():
+            try:
+                with open(metrics_path, "r") as f:
+                    metrics = json.load(f)
+                    acc = f"{round(metrics.get('test_accuracy', 0)*100, 2)}%"
+                    f1 = str(round(metrics.get("macro_f1", 0), 4))
+                    train = str(metrics.get("dataset_size", "Unknown"))
+            except Exception:
+                pass
+
+        self.pdf.setFont("Helvetica-Oblique", 8.5)
+        self.pdf.setFillColor(self.light_text)
+        self.pdf.drawString(self.margin, self.y, "Note: These metrics represent global model performance, not individual sample confidence.")
+        self.y -= 12
+        self.draw_grid([
+            ("Model Accuracy:", acc),
+            ("Macro F1-Score:", f1),
+            ("Training Size:", train),
+        ])
+
+        # 17. FINAL REPORT STATUS
+        self.check_page_break(100)
+        self.draw_section_title("Final Report Status")
+        
+        b_s = "Not Available"
+        if blast:
+            b_s = "Completed" if blast.get("status") == "completed" else "Failed / Timeout"
+            
+        e_s = "Retrieved" if evi else "Not Available"
+        s_s = "Completed" if shap else "Not Available"
+
+        self.draw_grid([
+            ("Analysis Status:", "Completed"),
+            ("AI Prediction:", "Completed"),
+            ("SHAP:", s_s),
+            ("BLAST:", b_s),
+            ("Evidence:", e_s),
+            ("PDF:", "Generated"),
+        ])
+
+        # 18. DISCLAIMER
+        self.check_page_break(80)
+        self.pdf.setStrokeColor(self.border_color)
+        self.pdf.setLineWidth(1)
+        self.pdf.line(self.margin, self.y, self.page_width - self.margin, self.y)
+        self.y -= 15
+        
+        self.pdf.setFont("Helvetica-Bold", 8)
+        self.pdf.setFillColor(self.light_text)
+        self.pdf.drawString(self.margin, self.y, "DISCLAIMER")
+        self.y -= 12
+        
+        disclaimer_text = (
+            "GenomeAI is an AI-assisted genomic research and decision-support platform. This report is "
+            "generated from computational analysis of the submitted sequence and is not, by itself, a medical diagnosis "
+            "or a substitute for professional clinical, genetic, or laboratory evaluation. Results should be reviewed and "
+            "independently confirmed by appropriately qualified professionals before being used for clinical decision-making."
+        )
+        self.pdf.setFont("Helvetica", 7.5)
+        self.pdf.setFillColor(self.light_text)
+        self.y = _draw_wrapped_text(self.pdf, disclaimer_text, self.margin, self.y, self.page_width - (2*self.margin), 10, "Helvetica", 7.5)
+
+        self.draw_footer()
+        self.pdf.showPage()
+        self.pdf.save()
+        self.buffer.seek(0)
+        return self.buffer.getvalue()
+
+
 def generate_prediction_report_pdf(
     sequence: str,
     prediction_result: dict,
     patient_name: str | None = None,
 ) -> bytes:
-    canvas_module, page_size, hex_color, _ = _get_reportlab()
-    buffer = BytesIO()
-    pdf = canvas_module.Canvas(buffer, pagesize=page_size)
-    page_width, page_height = page_size
-
-    margin = 48
-    y = page_height - margin
-
-    # =============================================
-    # HEADER — Branding + Timestamp
-    # =============================================
-
-    # GenomeAI logo text
-    pdf.setFillColor(hex_color("#0F4C81"))
-    pdf.setFont("Helvetica-Bold", 26)
-    pdf.drawString(margin, y, "GenomeAI")
-
-    # Tagline
-    pdf.setFont("Helvetica", 8)
-    pdf.setFillColor(hex_color("#64748B"))
-    pdf.drawString(margin + 95, y + 6, "AI-Powered Genomics Platform")
-
-    # Timestamp (right-aligned)
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    pdf.setFont("Helvetica", 9)
-    pdf.drawRightString(page_width - margin, y + 4, f"Generated: {timestamp}")
-
-    y -= 10
-    pdf.setFont("Helvetica", 7)
-    pdf.setFillColor(hex_color("#94A3B8"))
-    pdf.drawRightString(
-        page_width - margin, y, "Report ID: GAI-" + datetime.now().strftime("%Y%m%d%H%M%S")
-    )
-
-    # Horizontal rule
-    y -= 14
-    pdf.setStrokeColor(hex_color("#C6D7E6"))
-    pdf.setLineWidth(0.5)
-    pdf.line(margin, y, page_width - margin, y)
-    y -= 24
-
-    # =============================================
-    # PATIENT INFO
-    # =============================================
-
-    if patient_name:
-        pdf.setFillColor(hex_color("#12324A"))
-        pdf.setFont("Helvetica-Bold", 11)
-        pdf.drawString(margin, y, f"Patient: {patient_name}")
-        y -= 20
-
-    # =============================================
-    # SUMMARY SECTION
-    # =============================================
-
-    pdf.setFillColor(hex_color("#12324A"))
-    pdf.setFont("Helvetica-Bold", 14)
-    pdf.drawString(margin, y, "Clinical Summary")
-
-    y -= 8
-
-    # Summary box
-    box_x = margin
-    box_y = y - 8
-    box_w = page_width - (2 * margin)
-    box_h = 105
-
-    pdf.setFillColor(hex_color("#F8FAFC"))
-    pdf.setStrokeColor(hex_color("#E2E8F0"))
-    pdf.roundRect(box_x, box_y - box_h, box_w, box_h, 6, fill=1, stroke=1)
-
-    y -= 18
-
-    # Key-value pairs
-    summary_data = [
-        ("Predicted Disease", prediction_result.get("predicted_disease", "Unknown")),
-        ("Confidence", f"{prediction_result.get('confidence', 0)}%"),
-        ("Confidence Level", prediction_result.get("confidence_level", "Unknown")),
-        ("Model Used", prediction_result.get("model", "CNN")),
-        (
-            "Sequence Length",
-            str(prediction_result.get("sequence_length", len(str(sequence).strip()))),
-        ),
-    ]
-
-    col1_x = margin + 16
-    col2_x = margin + 200
-    row_y = y
-
-    pdf.setFont("Helvetica-Bold", 9)
-    pdf.setFillColor(hex_color("#64748B"))
-    pdf.drawString(col1_x, row_y, "Metric")
-    pdf.drawString(col2_x, row_y, "Value")
-    row_y -= 16
-
-    pdf.setFont("Helvetica", 10)
-    pdf.setFillColor(hex_color("#1E293B"))
-    for label, value in summary_data:
-        pdf.drawString(col1_x, row_y, label)
-        pdf.drawString(col2_x, row_y, value)
-        row_y -= 16
-
-    y = box_y - box_h - 20
-
-    # =============================================
-    # TOP PREDICTIONS
-    # =============================================
-
-    pdf.setFillColor(hex_color("#12324A"))
-    pdf.setFont("Helvetica-Bold", 13)
-    pdf.drawString(margin, y, "Top Predictions")
-
-    y -= 8
-
-    # Table header
-    pdf.setFont("Helvetica-Bold", 9)
-    pdf.setFillColor(hex_color("#64748B"))
-    th_x = margin + 16
-    pdf.drawString(th_x, y - 4, "#")
-    pdf.drawString(th_x + 30, y - 4, "Disease")
-    pdf.drawRightString(page_width - margin - 16, y - 4, "Probability")
-    y -= 20
-
-    pdf.setFont("Helvetica", 10)
-    pdf.setFillColor(hex_color("#1E293B"))
-    for index, item in enumerate(prediction_result.get("all_predictions", [])[:5], start=1):
-        disease = item.get("disease", "Unknown")
-        prob = f"{item.get('probability', 0)}%"
-        pdf.drawString(th_x, y, str(index))
-        pdf.drawString(th_x + 30, y, disease)
-        pdf.drawRightString(page_width - margin - 16, y, prob)
-
-        # Mini probability bar
-        bar_start = th_x + 250
-        bar_max_w = 150
-        bar_h = 10
-        bar_val = min(item.get("probability", 0) / 100, 1.0)
-
-        # Background
-        pdf.setFillColor(hex_color("#E2E8F0"))
-        pdf.rect(bar_start, y - 2, bar_max_w, bar_h, fill=1, stroke=0)
-
-        # Fill
-        fill_color = hex_color("#2563EB")
-        if item.get("probability", 0) >= 80:
-            fill_color = hex_color("#22C55E")
-        elif item.get("probability", 0) >= 50:
-            fill_color = hex_color("#EAB308")
-        elif item.get("probability", 0) >= 30:
-            fill_color = hex_color("#F97316")
-        else:
-            fill_color = hex_color("#EF4444")
-
-        pdf.setFillColor(fill_color)
-        pdf.rect(bar_start, y - 2, bar_max_w * bar_val, bar_h, fill=1, stroke=0)
-
-        y -= 22
-
-    y -= 14
-
-    # =============================================
-    # SEQUENCE SIMILARITY ANALYSIS (BLAST)
-    # =============================================
-
-    blast_info = prediction_result.get("blast")
-    if blast_info and isinstance(blast_info, dict):
-        if y < 220:
-            pdf.showPage()
-            y = page_height - margin
-
-        pdf.setFillColor(hex_color("#12324A"))
-        pdf.setFont("Helvetica-Bold", 13)
-        pdf.drawString(margin, y, "Sequence Similarity Analysis (BLAST)")
-
-        y -= 8
-
-        top_hit = blast_info.get("top_hit")
-        status_str = str(blast_info.get("status", "completed")).capitalize()
-
-        # BLAST Summary Table Box
-        b_box_x = margin
-        b_box_y = y - 4
-        b_box_w = page_width - (2 * margin)
-        b_box_h = 115 if top_hit else 60
-
-        pdf.setFillColor(hex_color("#F8FAFC"))
-        pdf.setStrokeColor(hex_color("#CBD5E1"))
-        pdf.roundRect(b_box_x, b_box_y - b_box_h, b_box_w, b_box_h, 6, fill=1, stroke=1)
-
-        b_y = b_box_y - 14
-        pdf.setFont("Helvetica-Bold", 8.5)
-        pdf.setFillColor(hex_color("#0284C7"))
-        pdf.drawString(b_box_x + 12, b_y, "BLAST Program: blastn | Database: nt (NCBI Nucleotide)")
-        pdf.drawRightString(b_box_x + b_box_w - 12, b_y, f"Status: {status_str}")
-
-        b_y -= 14
-
-        if top_hit and isinstance(top_hit, dict):
-            blast_grid = [
-                ("Top Gene Match:", str(top_hit.get("gene", "N/A"))),
-                ("Identity %:", f"{top_hit.get('identity', 0)}%"),
-                ("Query Coverage:", f"{top_hit.get('coverage', 0)}%"),
-                ("Alignment Length:", f"{top_hit.get('alignment_length', 0)} bp"),
-                (
-                    "Bit Score / E-value:",
-                    f"{top_hit.get('bit_score', 0)} / {top_hit.get('evalue', '0.0')}",
-                ),
-                (
-                    "Accession / Organism:",
-                    f"{top_hit.get('accession', 'N/A')} ({top_hit.get('organism', 'Homo sapiens')})",
-                ),
-            ]
-
-            for lbl, val in blast_grid:
-                pdf.setFont("Helvetica-Bold", 8.5)
-                pdf.setFillColor(hex_color("#475569"))
-                pdf.drawString(b_box_x + 12, b_y, lbl)
-                pdf.setFont("Helvetica", 8.5)
-                pdf.setFillColor(hex_color("#0F172A"))
-                pdf.drawString(b_box_x + 125, b_y, str(val)[:55])
-                b_y -= 13
-
-            desc = top_hit.get("description", "")
-            if desc:
-                pdf.setFont("Helvetica-Bold", 8.5)
-                pdf.setFillColor(hex_color("#475569"))
-                pdf.drawString(b_box_x + 12, b_y, "Hit Description:")
-                pdf.setFont("Helvetica", 8)
-                pdf.setFillColor(hex_color("#334155"))
-                pdf.drawString(b_box_x + 125, b_y, str(desc)[:68])
-        else:
-            pdf.setFont("Helvetica", 9)
-            pdf.setFillColor(hex_color("#64748B"))
-            err_msg = blast_info.get(
-                "error", "No significant sequence alignment matches found in NCBI database."
-            )
-            pdf.drawString(b_box_x + 12, b_y, str(err_msg)[:75])
-
-        y = b_box_y - b_box_h - 14
-
-        # Dynamic Laboratory Interpretation Narrative
-        pdf.setFillColor(hex_color("#0F172A"))
-        pdf.setFont("Helvetica-Oblique", 8.5)
-        if top_hit and isinstance(top_hit, dict):
-            gene_name = top_hit.get("gene", "reference")
-            acc_name = top_hit.get("accession", "")
-            ident = top_hit.get("identity", 0)
-            org = top_hit.get("organism", "human")
-            interp_text = (
-                f"Laboratory Interpretation: The uploaded DNA sequence demonstrated a {ident}% similarity "
-                f"with the {org} {gene_name} ({acc_name}) reference sequence. The high sequence identity "
-                f"supports the AI prediction and provides biological evidence for further genomic investigation."
-            )
-        else:
-            interp_text = (
-                "Laboratory Interpretation: The submitted DNA sequence did not produce a statistically "
-                "significant BLAST match. This does not invalidate the AI prediction but indicates that "
-                "no closely related reference sequence was identified under the selected search parameters."
-            )
-
-        y = _draw_wrapped_text(
-            pdf,
-            interp_text,
-            margin + 4,
-            y,
-            page_width - (2 * margin) - 8,
-            12,
-            "Helvetica-Oblique",
-            8.5,
-        )
-        y -= 14
-
-    # =============================================
-    # MUTATION SUMMARY (if available)
-    # =============================================
-
-    mutation_text = prediction_result.get("mutation_summary")
-    if mutation_text:
-        pdf.setFillColor(hex_color("#12324A"))
-        pdf.setFont("Helvetica-Bold", 13)
-        pdf.drawString(margin, y, "Mutation Analysis")
-
-        y -= 8
-        pdf.setFillColor(hex_color("#1E293B"))
-        pdf.setFont("Helvetica", 10)
-        y = _draw_wrapped_text(
-            pdf, mutation_text, margin + 8, y - 4, page_width - (2 * margin) - 16, 16
-        )
-        y -= 12
-
-    # =============================================
-    # SHAP EXPLANATION (if available)
-    # =============================================
-
-    shap_text = prediction_result.get("shap_explanation")
-    if shap_text:
-        pdf.setFillColor(hex_color("#12324A"))
-        pdf.setFont("Helvetica-Bold", 13)
-        pdf.drawString(margin, y, "Explainability (SHAP)")
-
-        y -= 8
-        pdf.setFillColor(hex_color("#1E293B"))
-        pdf.setFont("Helvetica", 10)
-        y = _draw_wrapped_text(
-            pdf, shap_text, margin + 8, y - 4, page_width - (2 * margin) - 16, 16
-        )
-        y -= 12
-
-    # =============================================
-    # GENOMIC EVIDENCE SECTION (if available)
-    # =============================================
-
-    evidence = prediction_result.get("evidence")
-    if evidence and isinstance(evidence, dict):
-        if y < 180:
-            pdf.showPage()
-            y = page_height - margin
-
-        pdf.setFillColor(hex_color("#12324A"))
-        pdf.setFont("Helvetica-Bold", 13)
-        pdf.drawString(margin, y, "Genomic Evidence & Biological Interpretation")
-
-        y -= 8
-
-        # Evidence Container Box
-        ev_box_x = margin
-        ev_box_y = y - 4
-        ev_box_w = page_width - (2 * margin)
-        ev_box_h = 100
-
-        pdf.setFillColor(hex_color("#F0FDF4"))
-        pdf.setStrokeColor(hex_color("#BBF7D0"))
-        pdf.roundRect(ev_box_x, ev_box_y - ev_box_h, ev_box_w, ev_box_h, 6, fill=1, stroke=1)
-
-        ev_y = ev_box_y - 16
-        pdf.setFont("Helvetica-Bold", 9)
-        pdf.setFillColor(hex_color("#166534"))
-        pdf.drawString(
-            ev_box_x + 12, ev_y, f"Evidence Score: {evidence.get('evidence_score', 'Moderate')}"
-        )
-        pdf.drawRightString(
-            ev_box_x + ev_box_w - 12,
-            ev_y,
-            f"Sources: {', '.join(evidence.get('sources', ['Local DB']))}",
-        )
-
-        ev_y -= 14
-        pdf.setFont("Helvetica", 9)
-        pdf.setFillColor(hex_color("#1E293B"))
-
-        grid_items = [
-            (
-                "Gene / Symbol:",
-                f"{evidence.get('gene', 'N/A')} ({evidence.get('chromosome', 'chr16')})",
-            ),
-            ("Coordinates:", evidence.get("gene_coordinates", "N/A")),
-            ("Variant:", evidence.get("variant", "SNV")),
-            ("Significance:", evidence.get("clinical_significance", "Pathogenic")),
-            ("Review Status:", evidence.get("review_status", "multiple submitters")),
-        ]
-
-        for lbl, val in grid_items:
-            pdf.setFont("Helvetica-Bold", 8.5)
-            pdf.setFillColor(hex_color("#475569"))
-            pdf.drawString(ev_box_x + 12, ev_y, lbl)
-            pdf.setFont("Helvetica", 8.5)
-            pdf.setFillColor(hex_color("#0F172A"))
-            pdf.drawString(ev_box_x + 100, ev_y, str(val)[:50])
-            ev_y -= 13
-
-        y = ev_box_y - ev_box_h - 14
-
-        # Evidence Summary Text
-        ev_summary = evidence.get("evidence_summary")
-        if ev_summary:
-            pdf.setFillColor(hex_color("#1E293B"))
-            pdf.setFont("Helvetica-Oblique", 8.5)
-            y = _draw_wrapped_text(
-                pdf,
-                f"Summary: {ev_summary}",
-                margin + 4,
-                y,
-                page_width - (2 * margin) - 8,
-                12,
-                "Helvetica-Oblique",
-                8.5,
-            )
-            y -= 12
-
-    # =============================================
-    # AI INSIGHTS
-    # =============================================
-
-    insights = prediction_result.get("ai_insights")
-    if insights:
-        # Check if we need a new page
-        if y < 100:
-            pdf.showPage()
-            y = page_height - margin
-
-        pdf.setFillColor(hex_color("#12324A"))
-        pdf.setFont("Helvetica-Bold", 13)
-        pdf.drawString(margin, y, "AI Insight")
-
-        y -= 8
-        pdf.setFillColor(hex_color("#1E293B"))
-        pdf.setFont("Helvetica", 10)
-        y = _draw_wrapped_text(pdf, insights, margin + 8, y - 4, page_width - (2 * margin) - 16, 16)
-        y -= 14
-
-    # =============================================
-    # DISCLAIMER
-    # =============================================
-
-    dis_y = max(y, 80)
-
-    pdf.setStrokeColor(hex_color("#C6D7E6"))
-    pdf.line(margin, dis_y, page_width - margin, dis_y)
-
-    dis_y -= 18
-    pdf.setFillColor(hex_color("#94A3B8"))
-    pdf.setFont("Helvetica-Oblique", 7.5)
-    disclaimer = (
-        "This report is generated by GenomeAI for academic and research support purposes only. "
-        "It does not constitute a medical diagnosis, does not replace professional clinical review, "
-        "and should not be used as the sole basis for treatment decisions. Always consult a qualified "
-        "healthcare provider for medical advice."
-    )
-    dis_y = _draw_wrapped_text(
-        pdf,
-        disclaimer,
-        margin + 4,
-        dis_y - 2,
-        page_width - (2 * margin) - 8,
-        11,
-        "Helvetica-Oblique",
-        7.5,
-    )
-
-    # =============================================
-    # FOOTER
-    # =============================================
-
-    footer_y = 36
-    pdf.setFont("Helvetica", 7)
-    pdf.setFillColor(hex_color("#CBD5E1"))
-    pdf.drawCentredString(page_width / 2, footer_y, f"GenomeAI v2.0 | {timestamp} | Confidential")
-
-    pdf.showPage()
-    pdf.save()
-
-    buffer.seek(0)
-    return buffer.getvalue()
+    builder = ReportBuilder(sequence, prediction_result, patient_name)
+    return builder.generate()

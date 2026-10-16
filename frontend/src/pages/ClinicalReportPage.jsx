@@ -42,8 +42,8 @@ export default function ClinicalReportPage() {
       anchor.click();
       URL.revokeObjectURL(url);
       showSuccess('Downloaded Clinical PDF Report!');
-    } catch {
-      showError('Failed to generate PDF report from backend server.');
+    } catch (err) {
+      showError(err.response?.data?.detail?.message || err.message || 'Failed to generate PDF report from backend server.');
     } finally {
       setLoading(false);
     }

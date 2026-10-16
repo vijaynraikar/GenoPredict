@@ -60,6 +60,8 @@ class TestGenomeAISupabaseIntegration(unittest.TestCase):
             },
         )
         self.assertEqual(reg_resp.status_code, 200)
+        token = reg_resp.json().get("access_token")
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
 
         user_resp = client.post(
             "/api/lis/users",
@@ -69,14 +71,21 @@ class TestGenomeAISupabaseIntegration(unittest.TestCase):
                 "password": "Password123!",
                 "role": "Laboratory Technician",
             },
+            headers=headers,
         )
         self.assertEqual(user_resp.status_code, 200)
 
     def test_05_user_management(self):
-        resp = client.get("/api/lis/users")
+        login_resp = client.post(
+            "/api/auth/login", json={"email": "admin@genomeai.lab", "password": "admin123"}
+        )
+        token = login_resp.json().get("access_token")
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+
+        resp = client.get("/api/lis/users", headers=headers)
         self.assertEqual(resp.status_code, 200)
 
-        lab_resp = client.get("/api/lis/lab")
+        lab_resp = client.get("/api/lis/lab", headers=headers)
         self.assertEqual(lab_resp.status_code, 200)
 
     def test_06_dna_analysis(self):

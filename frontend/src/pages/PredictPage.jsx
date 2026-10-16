@@ -25,18 +25,57 @@ const SAMPLE_201_SEQUENCE =
   'A'.repeat(50) + 'T'.repeat(50) + 'G'.repeat(50) + 'C'.repeat(50) + 'A';
 
 const PRESET_SAMPLES = [
-  { name: 'BRCA1 Pathogenic (Breast)', seq: 'A'.repeat(50) + 'T'.repeat(50) + 'G'.repeat(50) + 'C'.repeat(50) + 'A' },
-  { name: 'TP53 Mutation Window', seq: 'A'.repeat(40) + 'C'.repeat(40) + 'G'.repeat(40) + 'T'.repeat(40) + 'A'.repeat(41) },
-  { name: 'PALB2 Gene Locus', seq: 'T'.repeat(50) + 'G'.repeat(50) + 'C'.repeat(50) + 'A'.repeat(50) + 'T' },
-  { name: 'EGFR Oncogene Variant', seq: 'G'.repeat(50) + 'C'.repeat(50) + 'A'.repeat(50) + 'T'.repeat(50) + 'G' },
+  {
+    name: 'BRCA2 (Hereditary Breast)',
+    seq: 'TGTGTTTCTGACATAATTTCATTGAGCGCAAATATATCTGAAACTTCTAGCAATAAAACTAGTAGTGCAGATACCCAAAAAGTGGCCATTATTGAACTTAGAGATGGGTGGTATGCTGTTAAGGCCCAGTTAGATCCTCCCCTCTTAGCTGTCTTAAAGAATGGCAGACTGACAGTTGGTCAGAAGATTATTCTTCATGGA',
+  },
+  {
+    name: 'PALB2 (Breast Cancer)',
+    seq: 'GTGCCAGGCAAATAGTAATTGTTAACTTTCATCATCATCATCATCATCAAACACATCTTGATTTACCTTTCACTTGAATAAATAATTTTTCGTGCTGTTATTTGTGTGAGGTGACTTCTTCCTTGGACCTGTTAACAATCGACAGGCTAGAAGTTGGCAAAAGTGGTTCACAATGATCTGATGCTGGGGTGCAGGCTGATG',
+  },
+  {
+    name: 'TP53 (Lung Cancer)',
+    seq: 'GAGGCAAGCAGAGGCTGGGGCACAGCAGGCCAGTGTGCAGGGTGGCAAGTGGCTCCTGACCTGGAGTCTTCCAGTGTGATGATGGTGAGGATGGGCCTCCAGTTCATGCCGCCCATGCAGGAACTGTTACACATGTAGTTGTAGTGGATGGTGGTACAGTCAGAGCCAACCTAGGAGATAACACAGGCCCAAGATGAGGCC',
+  },
+  {
+    name: 'PSEN2 (Alzheimer\'s)',
+    seq: 'GGCCGGGAGCATCAGCCCTTTGCCTTCTCCCTCAGCATCTACACGCCATTCACTGAGGACACACCCTCGGTGGGCCAGCGCCTCCTCAACTCCGTGCTGATCACCCTCATCATGATCAGCGTCATCGTGGTTATGACCATCTTCTTGGTGGTGCTCTACAAGTACCGCTGCTACAAGGTGAGGCCCTGGCCCTGCCCTCCA',
+  },
+  {
+    name: 'LRRK2 (Parkinson\'s)',
+    seq: 'CATTCAAGTGAATGTCACGGAAAGCAAATATCAACAGGAATGTGAGCAGGCCCAGTTTGAAAGCAAACACAAGAGGGTTTTGTGTCTTTCCCTCCAGGCTGGCGCTTCTTCTTCCCCTGTGATTCTCGTTGGCACACATTTGGATGTTTCTGATGAGAAGCAACGCAAAGCCTGCATGAGTAAAATCACCAAGGAACTCCT',
+  },
+  {
+    name: 'FLT3 (Leukemia)',
+    seq: 'TACCATGATAACGACACAACACAAAATAGCCGTATAAAAATAAGTAGGAAATAGCAGCCTCACATTGCCCCTGACAACATAGTTGGAATCACTCATGATAACTCGAGCCAATCCAAAGTCACATATCTTCACCACTTTCCCGTGGGTGACAAGCACGTTCCTGGCGGCCAGGTCTCTGTGAACACACTGTCAAGAATGACA',
+  },
+  {
+    name: 'KCNJ11 (Type 2 Diabetes)',
+    seq: 'GGTCTCAGCCCTGCGGTGGGCTTGGGCAGTCTTCATGAAGATGCAGCCAAGCATGATGGCGTTGATCATGAGCCCCACGATGTTCTGCACGATGAGGATCGGGATGGCCAGTGGGCACTCCTCAGTCACCATGCGCCCCCCAAAGCCAATAGTCACTTGGACCTCAATGGAGAAAAGGAAGGCAGACGAGAAGGAGTGGAT',
+  },
+  {
+    name: 'APC (Colorectal Cancer)',
+    seq: 'TGTAGTTCATTATCATCTTTGTCATCAGCTGAAGATGAAATAGGATGTAATCAGACGACACAGGAAGCAGATTCTGCTAATACCCTGCAAATAGCAGAAAAAAAAGAAAAGATTGGAACTAGGTCAGCTGAAGATCCTGTGAGCGAAGTTCCAGCAGTGTCACAGCACCCTAGAACCAAATCCAGCAGACTGCAGGGTTCT',
+  },
+  {
+    name: 'BARD1 (Normal / Healthy)',
+    seq: 'AAACAAAACTAGTCTAATTCATTTCTTAATTCTCTCAAATCCAACACTTACATTCAAATTTTAGAATCCAGCATCCATTGAGAATCCCAAGCATACACTTTAAGGTACTTTGAACTGCATCACCAGGAACAACAACATGAGTTACTAAAATACAAAAAAAGCAGTAAGAGAAAGAAAGATACAAGCCAAAGTATTTCTTTG',
+  },
 ];
 
 function parseAndCleanSequence(text) {
   if (!text) return { rawHeader: '', cleanedSequence: '' };
-  const lines = String(text).split(/\r?\n/);
+  let rawStr = String(text);
+  const lines = rawStr.split(/\r?\n/);
   const headerLine = lines.find((l) => l.startsWith('>')) || '';
   const seqLines = lines.filter((l) => !l.startsWith('>'));
-  const cleanedSequence = seqLines.join('').replace(/\s+/g, '').toUpperCase();
+  let cleanedSequence = seqLines
+    .join('')
+    .replace(/\b(LOCUS|DEFINITION|ACCESSION|VERSION|KEYWORDS|SOURCE|ORGANISM|FEATURES|ORIGIN|\/\/)\b.*/gi, '')
+    .replace(/\d+/g, '')
+    .replace(/\s+/g, '')
+    .toUpperCase()
+    .replace(/[^ATGCN]/g, '');
   return { rawHeader: headerLine, cleanedSequence };
 }
 
@@ -142,13 +181,24 @@ export default function PredictPage() {
     try {
       const res = await predictSequenceExtended(cleanedSeq, { model: selectedModel });
       if (res && res.success) {
-        setResult(res.result);
-        showSuccess(`Inference complete: ${res.result.predicted_disease}`);
+        showSuccess(`Inference complete!`);
+        navigate('/analysis-result', { 
+          state: { 
+            result: res.result, 
+            selectedModel, 
+            sampleId, 
+            patientId, 
+            cleanedSeq 
+          } 
+        });
       } else {
-        showError(res?.detail?.message || 'Prediction failed.');
+        const errMsg = res?.detail?.message || (typeof res?.detail === 'string' ? res.detail : 'Prediction failed.');
+        showError(errMsg);
       }
     } catch (err) {
-      showError(err.response?.data?.detail?.message || err.message || 'Error processing sequence.');
+      const detail = err.response?.data?.detail;
+      const errMsg = typeof detail === 'string' ? detail : (detail?.message || err.message || 'Error processing sequence.');
+      showError(errMsg);
     } finally {
       setIsAnalyzing(false);
     }
@@ -171,7 +221,7 @@ export default function PredictPage() {
       link.remove();
       showSuccess('Clinical PDF Report downloaded successfully!');
     } catch (err) {
-      showError('Failed to generate PDF report.');
+      showError(err.response?.data?.detail?.message || err.message || 'Failed to generate PDF report.');
     } finally {
       setIsDownloadingPdf(false);
     }
@@ -286,100 +336,11 @@ export default function PredictPage() {
             </Card>
           )}
 
-          {/* Results Display */}
-          {result && (
-            <div className="space-y-6">
-              {/* Prediction Outcome Card */}
-              <Card gradient glow className="border-emerald-500/40">
-                <CardHeader
-                  title="Primary Diagnostic Prediction"
-                  subtitle={`Inference completed using ${selectedModel.toUpperCase()} Neural Model`}
-                  icon={Award}
-                  action={
-                    <Button variant="cyan" size="sm" icon={Download} onClick={handleDownloadReport} isLoading={isDownloadingPdf}>
-                      Download PDF Report
-                    </Button>
-                  }
-                />
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
-                  <div className="md:col-span-2 space-y-3">
-                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Classified Disease Variant</span>
-                    <h2 className="text-2xl sm:text-3xl font-black text-slate-100 gradient-text-emerald">
-                      {result.predicted_disease}
-                    </h2>
-
-                    <div className="flex items-center gap-3 pt-1">
-                      <Badge variant="success" size="md">
-                        Confidence: {result.confidence}%
-                      </Badge>
-                      <Badge variant="neutral" size="md">
-                        Level: {result.confidence_level}
-                      </Badge>
-                      <Badge variant="cyan" size="md">
-                        Model: {result.model || selectedModel.toUpperCase()}
-                      </Badge>
-                    </div>
-                  </div>
-
-                  <div className="flex justify-center">
-                    <ConfidenceGauge score={result.confidence / 100} level={result.confidence_level} />
-                  </div>
-                </div>
-              </Card>
-
-              {/* Categorical Probabilities Chart */}
-              {result.all_predictions && (
-                <ProbabilityChart predictions={result.all_predictions} />
-              )}
-
-              {/* SHAP Feature Importance */}
-              {result.shap_explanation && (
-                <SHAPAttributionViewer shapData={result.shap_explanation} />
-              )}
-
-              {/* Genomic Evidence Verification */}
-              {result.evidence && (
-                <SupportingEvidenceSummary evidenceData={result.evidence} />
-              )}
-            </div>
-          )}
         </div>
 
-        {/* Right Column: Model Selection & Meta Info */}
+        {/* Right Column: Sample Metadata */}
         <div className="space-y-6">
-          <Card>
-            <CardHeader title="AI Model Selector" subtitle="Select neural architecture for inference" icon={Cpu} />
-
-            <div className="space-y-3">
-              {[
-                { id: 'cnn', title: '1D-CNN (Convolutional)', speed: '~12 ms', accuracy: '94.2%', desc: 'Multi-scale spatial motif extraction' },
-                { id: 'lstm', title: 'Bi-LSTM (Recurrent)', speed: '~28 ms', accuracy: '92.8%', desc: 'Long-range sequential dependence' },
-                { id: 'transformer', title: 'Nucleotide Transformer', speed: '~140 ms', accuracy: '96.5%', desc: 'InstaDeep 50M parameter foundation model' },
-              ].map((m) => (
-                <div
-                  key={m.id}
-                  onClick={() => setSelectedModel(m.id)}
-                  className={`p-4 rounded-xl border transition-all cursor-pointer ${
-                    selectedModel === m.id
-                      ? 'bg-emerald-500/10 border-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.15)]'
-                      : 'bg-slate-950/40 border-slate-800 hover:border-slate-700'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs font-bold text-slate-100">{m.title}</span>
-                    <Badge variant={selectedModel === m.id ? 'success' : 'neutral'} size="sm">
-                      {m.accuracy}
-                    </Badge>
-                  </div>
-                  <p className="text-[11px] text-slate-400 mb-2">{m.desc}</p>
-                  <span className="text-[10px] text-emerald-400 font-mono font-semibold">Latency: {m.speed}</span>
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          {/* Sample Metadata Details */}
           <Card>
             <CardHeader title="Sample Metadata" subtitle="Patient and clinical specimen identifiers" icon={User} />
 

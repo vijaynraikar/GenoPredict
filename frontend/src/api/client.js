@@ -24,7 +24,16 @@ client.interceptors.request.use((config) => {
 
 client.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    if (error.response?.data instanceof Blob) {
+      try {
+        const text = await error.response.data.text();
+        error.response.data = JSON.parse(text);
+      } catch (parseErr) {
+        // Not JSON blob, leave as is
+      }
+    }
+
     if (error.response?.data) {
       return Promise.reject(error);
     }
@@ -259,6 +268,26 @@ export async function fetchLabDetails() {
 
 export async function fetchModelMetrics() {
   const { data } = await client.get('/model/metrics');
+  return data;
+}
+
+// ============================================================
+// AI Chat Assistant
+// ============================================================
+
+export async function sendChatMessage(message, {
+  conversationHistory = [],
+  analysisId = null,
+  sampleId = null,
+  forceSearch = false,
+} = {}) {
+  const { data } = await client.post('/chat/query', {
+    message,
+    conversation_history: conversationHistory,
+    analysis_id: analysisId,
+    sample_id: sampleId,
+    force_search: forceSearch,
+  });
   return data;
 }
 

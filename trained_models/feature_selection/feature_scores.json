@@ -1,0 +1,1610 @@
+[
+  {
+    "position_0based": 0,
+    "position_1based": 1,
+    "mutual_info_score": 0.014595,
+    "chi2_score": 328.5771,
+    "combined_score": 0.559768,
+    "rank": 74
+  },
+  {
+    "position_0based": 1,
+    "position_1based": 2,
+    "mutual_info_score": 0.012284,
+    "chi2_score": 254.0884,
+    "combined_score": 0.451246,
+    "rank": 136
+  },
+  {
+    "position_0based": 2,
+    "position_1based": 3,
+    "mutual_info_score": 0.016284,
+    "chi2_score": 329.7129,
+    "combined_score": 0.591899,
+    "rank": 51
+  },
+  {
+    "position_0based": 3,
+    "position_1based": 4,
+    "mutual_info_score": 0.015251,
+    "chi2_score": 298.9245,
+    "combined_score": 0.545607,
+    "rank": 92
+  },
+  {
+    "position_0based": 4,
+    "position_1based": 5,
+    "mutual_info_score": 0.011412,
+    "chi2_score": 221.846,
+    "combined_score": 0.406636,
+    "rank": 154
+  },
+  {
+    "position_0based": 5,
+    "position_1based": 6,
+    "mutual_info_score": 0.015374,
+    "chi2_score": 282.5008,
+    "combined_score": 0.533339,
+    "rank": 103
+  },
+  {
+    "position_0based": 6,
+    "position_1based": 7,
+    "mutual_info_score": 0.014964,
+    "chi2_score": 308.79,
+    "combined_score": 0.549053,
+    "rank": 90
+  },
+  {
+    "position_0based": 7,
+    "position_1based": 8,
+    "mutual_info_score": 0.009805,
+    "chi2_score": 185.417,
+    "combined_score": 0.344778,
+    "rank": 183
+  },
+  {
+    "position_0based": 8,
+    "position_1based": 9,
+    "mutual_info_score": 0.017429,
+    "chi2_score": 309.9696,
+    "combined_score": 0.595517,
+    "rank": 47
+  },
+  {
+    "position_0based": 9,
+    "position_1based": 10,
+    "mutual_info_score": 0.013694,
+    "chi2_score": 256.9561,
+    "combined_score": 0.479766,
+    "rank": 131
+  },
+  {
+    "position_0based": 10,
+    "position_1based": 11,
+    "mutual_info_score": 0.010501,
+    "chi2_score": 197.1149,
+    "combined_score": 0.367967,
+    "rank": 175
+  },
+  {
+    "position_0based": 11,
+    "position_1based": 12,
+    "mutual_info_score": 0.014971,
+    "chi2_score": 317.558,
+    "combined_score": 0.556936,
+    "rank": 79
+  },
+  {
+    "position_0based": 12,
+    "position_1based": 13,
+    "mutual_info_score": 0.014616,
+    "chi2_score": 309.3419,
+    "combined_score": 0.543124,
+    "rank": 93
+  },
+  {
+    "position_0based": 13,
+    "position_1based": 14,
+    "mutual_info_score": 0.009411,
+    "chi2_score": 189.0299,
+    "combined_score": 0.340725,
+    "rank": 186
+  },
+  {
+    "position_0based": 14,
+    "position_1based": 15,
+    "mutual_info_score": 0.016843,
+    "chi2_score": 296.7738,
+    "combined_score": 0.573025,
+    "rank": 61
+  },
+  {
+    "position_0based": 15,
+    "position_1based": 16,
+    "mutual_info_score": 0.013208,
+    "chi2_score": 281.5468,
+    "combined_score": 0.492583,
+    "rank": 125
+  },
+  {
+    "position_0based": 16,
+    "position_1based": 17,
+    "mutual_info_score": 0.012057,
+    "chi2_score": 229.6819,
+    "combined_score": 0.425456,
+    "rank": 149
+  },
+  {
+    "position_0based": 17,
+    "position_1based": 18,
+    "mutual_info_score": 0.018204,
+    "chi2_score": 317.2042,
+    "combined_score": 0.616184,
+    "rank": 32
+  },
+  {
+    "position_0based": 18,
+    "position_1based": 19,
+    "mutual_info_score": 0.015148,
+    "chi2_score": 297.8838,
+    "combined_score": 0.542782,
+    "rank": 94
+  },
+  {
+    "position_0based": 19,
+    "position_1based": 20,
+    "mutual_info_score": 0.01119,
+    "chi2_score": 199.0726,
+    "combined_score": 0.382395,
+    "rank": 166
+  },
+  {
+    "position_0based": 20,
+    "position_1based": 21,
+    "mutual_info_score": 0.017146,
+    "chi2_score": 340.0566,
+    "combined_score": 0.616923,
+    "rank": 31
+  },
+  {
+    "position_0based": 21,
+    "position_1based": 22,
+    "mutual_info_score": 0.017453,
+    "chi2_score": 356.446,
+    "combined_score": 0.637096,
+    "rank": 17
+  },
+  {
+    "position_0based": 22,
+    "position_1based": 23,
+    "mutual_info_score": 0.00998,
+    "chi2_score": 209.1554,
+    "combined_score": 0.369023,
+    "rank": 174
+  },
+  {
+    "position_0based": 23,
+    "position_1based": 24,
+    "mutual_info_score": 0.016484,
+    "chi2_score": 324.726,
+    "combined_score": 0.591168,
+    "rank": 54
+  },
+  {
+    "position_0based": 24,
+    "position_1based": 25,
+    "mutual_info_score": 0.016709,
+    "chi2_score": 342.2774,
+    "combined_score": 0.610841,
+    "rank": 34
+  },
+  {
+    "position_0based": 25,
+    "position_1based": 26,
+    "mutual_info_score": 0.010732,
+    "chi2_score": 210.3991,
+    "combined_score": 0.383987,
+    "rank": 165
+  },
+  {
+    "position_0based": 26,
+    "position_1based": 27,
+    "mutual_info_score": 0.017737,
+    "chi2_score": 320.103,
+    "combined_score": 0.61015,
+    "rank": 36
+  },
+  {
+    "position_0based": 27,
+    "position_1based": 28,
+    "mutual_info_score": 0.016684,
+    "chi2_score": 354.3456,
+    "combined_score": 0.621061,
+    "rank": 28
+  },
+  {
+    "position_0based": 28,
+    "position_1based": 29,
+    "mutual_info_score": 0.011793,
+    "chi2_score": 236.6495,
+    "combined_score": 0.426764,
+    "rank": 148
+  },
+  {
+    "position_0based": 29,
+    "position_1based": 30,
+    "mutual_info_score": 0.017574,
+    "chi2_score": 349.0541,
+    "combined_score": 0.632776,
+    "rank": 20
+  },
+  {
+    "position_0based": 30,
+    "position_1based": 31,
+    "mutual_info_score": 0.016042,
+    "chi2_score": 338.6488,
+    "combined_score": 0.595338,
+    "rank": 48
+  },
+  {
+    "position_0based": 31,
+    "position_1based": 32,
+    "mutual_info_score": 0.012299,
+    "chi2_score": 260.7654,
+    "combined_score": 0.457428,
+    "rank": 133
+  },
+  {
+    "position_0based": 32,
+    "position_1based": 33,
+    "mutual_info_score": 0.015949,
+    "chi2_score": 269.2747,
+    "combined_score": 0.532225,
+    "rank": 104
+  },
+  {
+    "position_0based": 33,
+    "position_1based": 34,
+    "mutual_info_score": 0.011988,
+    "chi2_score": 265.796,
+    "combined_score": 0.456162,
+    "rank": 134
+  },
+  {
+    "position_0based": 34,
+    "position_1based": 35,
+    "mutual_info_score": 0.010791,
+    "chi2_score": 209.5278,
+    "combined_score": 0.384289,
+    "rank": 164
+  },
+  {
+    "position_0based": 35,
+    "position_1based": 36,
+    "mutual_info_score": 0.014447,
+    "chi2_score": 271.6955,
+    "combined_score": 0.506685,
+    "rank": 120
+  },
+  {
+    "position_0based": 36,
+    "position_1based": 37,
+    "mutual_info_score": 0.015888,
+    "chi2_score": 348.0618,
+    "combined_score": 0.600837,
+    "rank": 40
+  },
+  {
+    "position_0based": 37,
+    "position_1based": 38,
+    "mutual_info_score": 0.010511,
+    "chi2_score": 225.3293,
+    "combined_score": 0.393129,
+    "rank": 158
+  },
+  {
+    "position_0based": 38,
+    "position_1based": 39,
+    "mutual_info_score": 0.015777,
+    "chi2_score": 296.439,
+    "combined_score": 0.553093,
+    "rank": 81
+  },
+  {
+    "position_0based": 39,
+    "position_1based": 40,
+    "mutual_info_score": 0.016912,
+    "chi2_score": 316.093,
+    "combined_score": 0.591404,
+    "rank": 53
+  },
+  {
+    "position_0based": 40,
+    "position_1based": 41,
+    "mutual_info_score": 0.012056,
+    "chi2_score": 257.9829,
+    "combined_score": 0.450493,
+    "rank": 137
+  },
+  {
+    "position_0based": 41,
+    "position_1based": 42,
+    "mutual_info_score": 0.01894,
+    "chi2_score": 313.2549,
+    "combined_score": 0.626258,
+    "rank": 25
+  },
+  {
+    "position_0based": 42,
+    "position_1based": 43,
+    "mutual_info_score": 0.016051,
+    "chi2_score": 303.9424,
+    "combined_score": 0.564781,
+    "rank": 68
+  },
+  {
+    "position_0based": 43,
+    "position_1based": 44,
+    "mutual_info_score": 0.01104,
+    "chi2_score": 187.728,
+    "combined_score": 0.369582,
+    "rank": 173
+  },
+  {
+    "position_0based": 44,
+    "position_1based": 45,
+    "mutual_info_score": 0.015296,
+    "chi2_score": 293.889,
+    "combined_score": 0.541966,
+    "rank": 96
+  },
+  {
+    "position_0based": 45,
+    "position_1based": 46,
+    "mutual_info_score": 0.01523,
+    "chi2_score": 304.7693,
+    "combined_score": 0.550395,
+    "rank": 88
+  },
+  {
+    "position_0based": 46,
+    "position_1based": 47,
+    "mutual_info_score": 0.010733,
+    "chi2_score": 231.5373,
+    "combined_score": 0.402712,
+    "rank": 156
+  },
+  {
+    "position_0based": 47,
+    "position_1based": 48,
+    "mutual_info_score": 0.015811,
+    "chi2_score": 288.1185,
+    "combined_score": 0.546359,
+    "rank": 91
+  },
+  {
+    "position_0based": 48,
+    "position_1based": 49,
+    "mutual_info_score": 0.015775,
+    "chi2_score": 331.5475,
+    "combined_score": 0.584139,
+    "rank": 58
+  },
+  {
+    "position_0based": 49,
+    "position_1based": 50,
+    "mutual_info_score": 0.008527,
+    "chi2_score": 167.1603,
+    "combined_score": 0.305085,
+    "rank": 198
+  },
+  {
+    "position_0based": 50,
+    "position_1based": 51,
+    "mutual_info_score": 0.016359,
+    "chi2_score": 303.6432,
+    "combined_score": 0.570189,
+    "rank": 67
+  },
+  {
+    "position_0based": 51,
+    "position_1based": 52,
+    "mutual_info_score": 0.016,
+    "chi2_score": 314.1566,
+    "combined_score": 0.572885,
+    "rank": 62
+  },
+  {
+    "position_0based": 52,
+    "position_1based": 53,
+    "mutual_info_score": 0.011446,
+    "chi2_score": 242.0857,
+    "combined_score": 0.425177,
+    "rank": 150
+  },
+  {
+    "position_0based": 53,
+    "position_1based": 54,
+    "mutual_info_score": 0.017745,
+    "chi2_score": 320.5285,
+    "combined_score": 0.610681,
+    "rank": 35
+  },
+  {
+    "position_0based": 54,
+    "position_1based": 55,
+    "mutual_info_score": 0.017674,
+    "chi2_score": 388.9373,
+    "combined_score": 0.66992,
+    "rank": 6
+  },
+  {
+    "position_0based": 55,
+    "position_1based": 56,
+    "mutual_info_score": 0.009115,
+    "chi2_score": 184.8686,
+    "combined_score": 0.331596,
+    "rank": 189
+  },
+  {
+    "position_0based": 56,
+    "position_1based": 57,
+    "mutual_info_score": 0.017231,
+    "chi2_score": 340.7604,
+    "combined_score": 0.619127,
+    "rank": 30
+  },
+  {
+    "position_0based": 57,
+    "position_1based": 58,
+    "mutual_info_score": 0.015837,
+    "chi2_score": 331.3111,
+    "combined_score": 0.585071,
+    "rank": 56
+  },
+  {
+    "position_0based": 58,
+    "position_1based": 59,
+    "mutual_info_score": 0.011096,
+    "chi2_score": 243.3452,
+    "combined_score": 0.419849,
+    "rank": 151
+  },
+  {
+    "position_0based": 59,
+    "position_1based": 60,
+    "mutual_info_score": 0.019574,
+    "chi2_score": 377.0247,
+    "combined_score": 0.694383,
+    "rank": 3
+  },
+  {
+    "position_0based": 60,
+    "position_1based": 61,
+    "mutual_info_score": 0.015934,
+    "chi2_score": 340.3835,
+    "combined_score": 0.594888,
+    "rank": 49
+  },
+  {
+    "position_0based": 61,
+    "position_1based": 62,
+    "mutual_info_score": 0.010564,
+    "chi2_score": 206.9594,
+    "combined_score": 0.37784,
+    "rank": 169
+  },
+  {
+    "position_0based": 62,
+    "position_1based": 63,
+    "mutual_info_score": 0.018259,
+    "chi2_score": 354.8453,
+    "combined_score": 0.650518,
+    "rank": 9
+  },
+  {
+    "position_0based": 63,
+    "position_1based": 64,
+    "mutual_info_score": 0.014064,
+    "chi2_score": 293.8107,
+    "combined_score": 0.519214,
+    "rank": 110
+  },
+  {
+    "position_0based": 64,
+    "position_1based": 65,
+    "mutual_info_score": 0.008648,
+    "chi2_score": 173.6422,
+    "combined_score": 0.313041,
+    "rank": 194
+  },
+  {
+    "position_0based": 65,
+    "position_1based": 66,
+    "mutual_info_score": 0.018235,
+    "chi2_score": 350.6653,
+    "combined_score": 0.646391,
+    "rank": 12
+  },
+  {
+    "position_0based": 66,
+    "position_1based": 67,
+    "mutual_info_score": 0.014175,
+    "chi2_score": 293.9175,
+    "combined_score": 0.521343,
+    "rank": 109
+  },
+  {
+    "position_0based": 67,
+    "position_1based": 68,
+    "mutual_info_score": 0.010663,
+    "chi2_score": 214.5215,
+    "combined_score": 0.386363,
+    "rank": 163
+  },
+  {
+    "position_0based": 68,
+    "position_1based": 69,
+    "mutual_info_score": 0.015457,
+    "chi2_score": 323.056,
+    "combined_score": 0.57076,
+    "rank": 66
+  },
+  {
+    "position_0based": 69,
+    "position_1based": 70,
+    "mutual_info_score": 0.013677,
+    "chi2_score": 271.6505,
+    "combined_score": 0.492467,
+    "rank": 126
+  },
+  {
+    "position_0based": 70,
+    "position_1based": 71,
+    "mutual_info_score": 0.010586,
+    "chi2_score": 221.8951,
+    "combined_score": 0.391475,
+    "rank": 160
+  },
+  {
+    "position_0based": 71,
+    "position_1based": 72,
+    "mutual_info_score": 0.021091,
+    "chi2_score": 371.4223,
+    "combined_score": 0.717377,
+    "rank": 2
+  },
+  {
+    "position_0based": 72,
+    "position_1based": 73,
+    "mutual_info_score": 0.013757,
+    "chi2_score": 287.5208,
+    "combined_score": 0.50799,
+    "rank": 119
+  },
+  {
+    "position_0based": 73,
+    "position_1based": 74,
+    "mutual_info_score": 0.009579,
+    "chi2_score": 170.7143,
+    "combined_score": 0.327599,
+    "rank": 190
+  },
+  {
+    "position_0based": 74,
+    "position_1based": 75,
+    "mutual_info_score": 0.015692,
+    "chi2_score": 281.0033,
+    "combined_score": 0.537871,
+    "rank": 97
+  },
+  {
+    "position_0based": 75,
+    "position_1based": 76,
+    "mutual_info_score": 0.017365,
+    "chi2_score": 366.279,
+    "combined_score": 0.644176,
+    "rank": 13
+  },
+  {
+    "position_0based": 76,
+    "position_1based": 77,
+    "mutual_info_score": 0.010382,
+    "chi2_score": 222.48,
+    "combined_score": 0.388224,
+    "rank": 161
+  },
+  {
+    "position_0based": 77,
+    "position_1based": 78,
+    "mutual_info_score": 0.016115,
+    "chi2_score": 295.341,
+    "combined_score": 0.558342,
+    "rank": 76
+  },
+  {
+    "position_0based": 78,
+    "position_1based": 79,
+    "mutual_info_score": 0.015351,
+    "chi2_score": 304.4428,
+    "combined_score": 0.552336,
+    "rank": 85
+  },
+  {
+    "position_0based": 79,
+    "position_1based": 80,
+    "mutual_info_score": 0.009664,
+    "chi2_score": 192.0797,
+    "combined_score": 0.348094,
+    "rank": 182
+  },
+  {
+    "position_0based": 80,
+    "position_1based": 81,
+    "mutual_info_score": 0.018104,
+    "chi2_score": 324.5453,
+    "combined_score": 0.620848,
+    "rank": 29
+  },
+  {
+    "position_0based": 81,
+    "position_1based": 82,
+    "mutual_info_score": 0.014827,
+    "chi2_score": 321.5751,
+    "combined_score": 0.557847,
+    "rank": 78
+  },
+  {
+    "position_0based": 82,
+    "position_1based": 83,
+    "mutual_info_score": 0.011625,
+    "chi2_score": 211.2341,
+    "combined_score": 0.401172,
+    "rank": 157
+  },
+  {
+    "position_0based": 83,
+    "position_1based": 84,
+    "mutual_info_score": 0.017471,
+    "chi2_score": 299.176,
+    "combined_score": 0.586728,
+    "rank": 55
+  },
+  {
+    "position_0based": 84,
+    "position_1based": 85,
+    "mutual_info_score": 0.016771,
+    "chi2_score": 310.8699,
+    "combined_score": 0.584181,
+    "rank": 57
+  },
+  {
+    "position_0based": 85,
+    "position_1based": 86,
+    "mutual_info_score": 0.011521,
+    "chi2_score": 203.4918,
+    "combined_score": 0.392407,
+    "rank": 159
+  },
+  {
+    "position_0based": 86,
+    "position_1based": 87,
+    "mutual_info_score": 0.017144,
+    "chi2_score": 289.0735,
+    "combined_score": 0.571754,
+    "rank": 64
+  },
+  {
+    "position_0based": 87,
+    "position_1based": 88,
+    "mutual_info_score": 0.015146,
+    "chi2_score": 290.033,
+    "combined_score": 0.535799,
+    "rank": 100
+  },
+  {
+    "position_0based": 88,
+    "position_1based": 89,
+    "mutual_info_score": 0.008998,
+    "chi2_score": 156.675,
+    "combined_score": 0.304474,
+    "rank": 199
+  },
+  {
+    "position_0based": 89,
+    "position_1based": 90,
+    "mutual_info_score": 0.016782,
+    "chi2_score": 275.5272,
+    "combined_score": 0.553093,
+    "rank": 82
+  },
+  {
+    "position_0based": 90,
+    "position_1based": 91,
+    "mutual_info_score": 0.015715,
+    "chi2_score": 295.0917,
+    "combined_score": 0.550754,
+    "rank": 87
+  },
+  {
+    "position_0based": 91,
+    "position_1based": 92,
+    "mutual_info_score": 0.009414,
+    "chi2_score": 186.4578,
+    "combined_score": 0.338504,
+    "rank": 187
+  },
+  {
+    "position_0based": 92,
+    "position_1based": 93,
+    "mutual_info_score": 0.018932,
+    "chi2_score": 348.311,
+    "combined_score": 0.657142,
+    "rank": 7
+  },
+  {
+    "position_0based": 93,
+    "position_1based": 94,
+    "mutual_info_score": 0.015349,
+    "chi2_score": 312.0961,
+    "combined_score": 0.55907,
+    "rank": 75
+  },
+  {
+    "position_0based": 94,
+    "position_1based": 95,
+    "mutual_info_score": 0.009791,
+    "chi2_score": 177.4471,
+    "combined_score": 0.337475,
+    "rank": 188
+  },
+  {
+    "position_0based": 95,
+    "position_1based": 96,
+    "mutual_info_score": 0.018808,
+    "chi2_score": 376.9964,
+    "combined_score": 0.680249,
+    "rank": 5
+  },
+  {
+    "position_0based": 96,
+    "position_1based": 97,
+    "mutual_info_score": 0.014505,
+    "chi2_score": 305.2959,
+    "combined_score": 0.537491,
+    "rank": 98
+  },
+  {
+    "position_0based": 97,
+    "position_1based": 98,
+    "mutual_info_score": 0.01115,
+    "chi2_score": 225.6167,
+    "combined_score": 0.40516,
+    "rank": 155
+  },
+  {
+    "position_0based": 98,
+    "position_1based": 99,
+    "mutual_info_score": 0.019412,
+    "chi2_score": 306.3015,
+    "combined_score": 0.628787,
+    "rank": 23
+  },
+  {
+    "position_0based": 99,
+    "position_1based": 100,
+    "mutual_info_score": 0.027139,
+    "chi2_score": 564.817,
+    "combined_score": 1.0,
+    "rank": 1
+  },
+  {
+    "position_0based": 100,
+    "position_1based": 101,
+    "mutual_info_score": 0.010328,
+    "chi2_score": 140.1557,
+    "combined_score": 0.314362,
+    "rank": 193
+  },
+  {
+    "position_0based": 101,
+    "position_1based": 102,
+    "mutual_info_score": 0.022302,
+    "chi2_score": 313.7527,
+    "combined_score": 0.688633,
+    "rank": 4
+  },
+  {
+    "position_0based": 102,
+    "position_1based": 103,
+    "mutual_info_score": 0.015628,
+    "chi2_score": 308.7443,
+    "combined_score": 0.561244,
+    "rank": 71
+  },
+  {
+    "position_0based": 103,
+    "position_1based": 104,
+    "mutual_info_score": 0.010306,
+    "chi2_score": 184.5145,
+    "combined_score": 0.353214,
+    "rank": 180
+  },
+  {
+    "position_0based": 104,
+    "position_1based": 105,
+    "mutual_info_score": 0.014476,
+    "chi2_score": 250.4143,
+    "combined_score": 0.48839,
+    "rank": 127
+  },
+  {
+    "position_0based": 105,
+    "position_1based": 106,
+    "mutual_info_score": 0.014049,
+    "chi2_score": 289.791,
+    "combined_score": 0.515368,
+    "rank": 114
+  },
+  {
+    "position_0based": 106,
+    "position_1based": 107,
+    "mutual_info_score": 0.009846,
+    "chi2_score": 183.693,
+    "combined_score": 0.344014,
+    "rank": 184
+  },
+  {
+    "position_0based": 107,
+    "position_1based": 108,
+    "mutual_info_score": 0.014723,
+    "chi2_score": 244.6695,
+    "combined_score": 0.487846,
+    "rank": 128
+  },
+  {
+    "position_0based": 108,
+    "position_1based": 109,
+    "mutual_info_score": 0.017619,
+    "chi2_score": 364.8107,
+    "combined_score": 0.647564,
+    "rank": 10
+  },
+  {
+    "position_0based": 109,
+    "position_1based": 110,
+    "mutual_info_score": 0.008776,
+    "chi2_score": 166.8911,
+    "combined_score": 0.309428,
+    "rank": 196
+  },
+  {
+    "position_0based": 110,
+    "position_1based": 111,
+    "mutual_info_score": 0.018255,
+    "chi2_score": 288.3751,
+    "combined_score": 0.591618,
+    "rank": 52
+  },
+  {
+    "position_0based": 111,
+    "position_1based": 112,
+    "mutual_info_score": 0.014094,
+    "chi2_score": 281.8386,
+    "combined_score": 0.509167,
+    "rank": 118
+  },
+  {
+    "position_0based": 112,
+    "position_1based": 113,
+    "mutual_info_score": 0.009833,
+    "chi2_score": 180.6165,
+    "combined_score": 0.341045,
+    "rank": 185
+  },
+  {
+    "position_0based": 113,
+    "position_1based": 114,
+    "mutual_info_score": 0.017622,
+    "chi2_score": 306.1637,
+    "combined_score": 0.595692,
+    "rank": 46
+  },
+  {
+    "position_0based": 114,
+    "position_1based": 115,
+    "mutual_info_score": 0.014924,
+    "chi2_score": 293.6891,
+    "combined_score": 0.534949,
+    "rank": 101
+  },
+  {
+    "position_0based": 115,
+    "position_1based": 116,
+    "mutual_info_score": 0.009239,
+    "chi2_score": 165.2571,
+    "combined_score": 0.316506,
+    "rank": 192
+  },
+  {
+    "position_0based": 116,
+    "position_1based": 117,
+    "mutual_info_score": 0.018284,
+    "chi2_score": 339.3766,
+    "combined_score": 0.637297,
+    "rank": 16
+  },
+  {
+    "position_0based": 117,
+    "position_1based": 118,
+    "mutual_info_score": 0.015219,
+    "chi2_score": 305.5648,
+    "combined_score": 0.550887,
+    "rank": 86
+  },
+  {
+    "position_0based": 118,
+    "position_1based": 119,
+    "mutual_info_score": 0.009709,
+    "chi2_score": 201.4652,
+    "combined_score": 0.357227,
+    "rank": 179
+  },
+  {
+    "position_0based": 119,
+    "position_1based": 120,
+    "mutual_info_score": 0.015057,
+    "chi2_score": 258.6406,
+    "combined_score": 0.506371,
+    "rank": 122
+  },
+  {
+    "position_0based": 120,
+    "position_1based": 121,
+    "mutual_info_score": 0.014803,
+    "chi2_score": 315.9545,
+    "combined_score": 0.552434,
+    "rank": 83
+  },
+  {
+    "position_0based": 121,
+    "position_1based": 122,
+    "mutual_info_score": 0.008831,
+    "chi2_score": 180.2023,
+    "combined_score": 0.322229,
+    "rank": 191
+  },
+  {
+    "position_0based": 122,
+    "position_1based": 123,
+    "mutual_info_score": 0.016868,
+    "chi2_score": 282.4306,
+    "combined_score": 0.560799,
+    "rank": 72
+  },
+  {
+    "position_0based": 123,
+    "position_1based": 124,
+    "mutual_info_score": 0.015126,
+    "chi2_score": 292.3404,
+    "combined_score": 0.53748,
+    "rank": 99
+  },
+  {
+    "position_0based": 124,
+    "position_1based": 125,
+    "mutual_info_score": 0.008216,
+    "chi2_score": 145.6551,
+    "combined_score": 0.28031,
+    "rank": 200
+  },
+  {
+    "position_0based": 125,
+    "position_1based": 126,
+    "mutual_info_score": 0.014413,
+    "chi2_score": 248.9695,
+    "combined_score": 0.485938,
+    "rank": 129
+  },
+  {
+    "position_0based": 126,
+    "position_1based": 127,
+    "mutual_info_score": 0.016871,
+    "chi2_score": 355.3297,
+    "combined_score": 0.625383,
+    "rank": 26
+  },
+  {
+    "position_0based": 127,
+    "position_1based": 128,
+    "mutual_info_score": 0.010316,
+    "chi2_score": 216.3056,
+    "combined_score": 0.381537,
+    "rank": 167
+  },
+  {
+    "position_0based": 128,
+    "position_1based": 129,
+    "mutual_info_score": 0.015697,
+    "chi2_score": 269.1439,
+    "combined_score": 0.527461,
+    "rank": 105
+  },
+  {
+    "position_0based": 129,
+    "position_1based": 130,
+    "mutual_info_score": 0.013759,
+    "chi2_score": 275.4474,
+    "combined_score": 0.497335,
+    "rank": 124
+  },
+  {
+    "position_0based": 130,
+    "position_1based": 131,
+    "mutual_info_score": 0.008829,
+    "chi2_score": 169.0681,
+    "combined_score": 0.31233,
+    "rank": 195
+  },
+  {
+    "position_0based": 131,
+    "position_1based": 132,
+    "mutual_info_score": 0.015668,
+    "chi2_score": 299.2138,
+    "combined_score": 0.553548,
+    "rank": 80
+  },
+  {
+    "position_0based": 132,
+    "position_1based": 133,
+    "mutual_info_score": 0.014572,
+    "chi2_score": 282.2244,
+    "combined_score": 0.518319,
+    "rank": 111
+  },
+  {
+    "position_0based": 133,
+    "position_1based": 134,
+    "mutual_info_score": 0.010907,
+    "chi2_score": 199.8233,
+    "combined_score": 0.377849,
+    "rank": 168
+  },
+  {
+    "position_0based": 134,
+    "position_1based": 135,
+    "mutual_info_score": 0.013606,
+    "chi2_score": 224.3857,
+    "combined_score": 0.449307,
+    "rank": 139
+  },
+  {
+    "position_0based": 135,
+    "position_1based": 136,
+    "mutual_info_score": 0.014279,
+    "chi2_score": 275.1472,
+    "combined_score": 0.506655,
+    "rank": 121
+  },
+  {
+    "position_0based": 136,
+    "position_1based": 137,
+    "mutual_info_score": 0.010185,
+    "chi2_score": 210.595,
+    "combined_score": 0.374068,
+    "rank": 172
+  },
+  {
+    "position_0based": 137,
+    "position_1based": 138,
+    "mutual_info_score": 0.015565,
+    "chi2_score": 257.0198,
+    "combined_score": 0.514297,
+    "rank": 115
+  },
+  {
+    "position_0based": 138,
+    "position_1based": 139,
+    "mutual_info_score": 0.015557,
+    "chi2_score": 322.944,
+    "combined_score": 0.572499,
+    "rank": 63
+  },
+  {
+    "position_0based": 139,
+    "position_1based": 140,
+    "mutual_info_score": 0.008038,
+    "chi2_score": 143.6248,
+    "combined_score": 0.275237,
+    "rank": 201
+  },
+  {
+    "position_0based": 140,
+    "position_1based": 141,
+    "mutual_info_score": 0.019209,
+    "chi2_score": 330.4622,
+    "combined_score": 0.646452,
+    "rank": 11
+  },
+  {
+    "position_0based": 141,
+    "position_1based": 142,
+    "mutual_info_score": 0.015662,
+    "chi2_score": 304.5398,
+    "combined_score": 0.558142,
+    "rank": 77
+  },
+  {
+    "position_0based": 142,
+    "position_1based": 143,
+    "mutual_info_score": 0.012324,
+    "chi2_score": 226.2639,
+    "combined_score": 0.427345,
+    "rank": 147
+  },
+  {
+    "position_0based": 143,
+    "position_1based": 144,
+    "mutual_info_score": 0.015292,
+    "chi2_score": 249.4717,
+    "combined_score": 0.502587,
+    "rank": 123
+  },
+  {
+    "position_0based": 144,
+    "position_1based": 145,
+    "mutual_info_score": 0.01775,
+    "chi2_score": 352.8833,
+    "combined_score": 0.639407,
+    "rank": 15
+  },
+  {
+    "position_0based": 145,
+    "position_1based": 146,
+    "mutual_info_score": 0.011186,
+    "chi2_score": 204.6877,
+    "combined_score": 0.387287,
+    "rank": 162
+  },
+  {
+    "position_0based": 146,
+    "position_1based": 147,
+    "mutual_info_score": 0.018925,
+    "chi2_score": 346.5948,
+    "combined_score": 0.655485,
+    "rank": 8
+  },
+  {
+    "position_0based": 147,
+    "position_1based": 148,
+    "mutual_info_score": 0.016315,
+    "chi2_score": 351.1866,
+    "combined_score": 0.611478,
+    "rank": 33
+  },
+  {
+    "position_0based": 148,
+    "position_1based": 149,
+    "mutual_info_score": 0.010418,
+    "chi2_score": 206.8015,
+    "combined_score": 0.375009,
+    "rank": 171
+  },
+  {
+    "position_0based": 149,
+    "position_1based": 150,
+    "mutual_info_score": 0.015922,
+    "chi2_score": 258.3615,
+    "combined_score": 0.522057,
+    "rank": 108
+  },
+  {
+    "position_0based": 150,
+    "position_1based": 151,
+    "mutual_info_score": 0.016064,
+    "chi2_score": 340.5426,
+    "combined_score": 0.597421,
+    "rank": 45
+  },
+  {
+    "position_0based": 151,
+    "position_1based": 152,
+    "mutual_info_score": 0.009989,
+    "chi2_score": 190.3652,
+    "combined_score": 0.352548,
+    "rank": 181
+  },
+  {
+    "position_0based": 152,
+    "position_1based": 153,
+    "mutual_info_score": 0.014006,
+    "chi2_score": 227.4901,
+    "combined_score": 0.459425,
+    "rank": 132
+  },
+  {
+    "position_0based": 153,
+    "position_1based": 154,
+    "mutual_info_score": 0.01718,
+    "chi2_score": 360.3622,
+    "combined_score": 0.63553,
+    "rank": 18
+  },
+  {
+    "position_0based": 154,
+    "position_1based": 155,
+    "mutual_info_score": 0.011572,
+    "chi2_score": 250.3791,
+    "combined_score": 0.434851,
+    "rank": 144
+  },
+  {
+    "position_0based": 155,
+    "position_1based": 156,
+    "mutual_info_score": 0.015018,
+    "chi2_score": 267.2017,
+    "combined_score": 0.513229,
+    "rank": 116
+  },
+  {
+    "position_0based": 156,
+    "position_1based": 157,
+    "mutual_info_score": 0.016939,
+    "chi2_score": 349.6166,
+    "combined_score": 0.621569,
+    "rank": 27
+  },
+  {
+    "position_0based": 157,
+    "position_1based": 158,
+    "mutual_info_score": 0.012464,
+    "chi2_score": 232.856,
+    "combined_score": 0.435764,
+    "rank": 141
+  },
+  {
+    "position_0based": 158,
+    "position_1based": 159,
+    "mutual_info_score": 0.017762,
+    "chi2_score": 348.1085,
+    "combined_score": 0.635402,
+    "rank": 19
+  },
+  {
+    "position_0based": 159,
+    "position_1based": 160,
+    "mutual_info_score": 0.016373,
+    "chi2_score": 316.9927,
+    "combined_score": 0.582264,
+    "rank": 59
+  },
+  {
+    "position_0based": 160,
+    "position_1based": 161,
+    "mutual_info_score": 0.010585,
+    "chi2_score": 191.5854,
+    "combined_score": 0.364612,
+    "rank": 178
+  },
+  {
+    "position_0based": 161,
+    "position_1based": 162,
+    "mutual_info_score": 0.016207,
+    "chi2_score": 246.6852,
+    "combined_score": 0.516964,
+    "rank": 112
+  },
+  {
+    "position_0based": 162,
+    "position_1based": 163,
+    "mutual_info_score": 0.015201,
+    "chi2_score": 304.2686,
+    "combined_score": 0.549422,
+    "rank": 89
+  },
+  {
+    "position_0based": 163,
+    "position_1based": 164,
+    "mutual_info_score": 0.012291,
+    "chi2_score": 252.474,
+    "combined_score": 0.449944,
+    "rank": 138
+  },
+  {
+    "position_0based": 164,
+    "position_1based": 165,
+    "mutual_info_score": 0.016906,
+    "chi2_score": 323.1706,
+    "combined_score": 0.597561,
+    "rank": 43
+  },
+  {
+    "position_0based": 165,
+    "position_1based": 166,
+    "mutual_info_score": 0.015638,
+    "chi2_score": 319.7804,
+    "combined_score": 0.571202,
+    "rank": 65
+  },
+  {
+    "position_0based": 166,
+    "position_1based": 167,
+    "mutual_info_score": 0.012193,
+    "chi2_score": 219.0323,
+    "combined_score": 0.418534,
+    "rank": 152
+  },
+  {
+    "position_0based": 167,
+    "position_1based": 168,
+    "mutual_info_score": 0.017524,
+    "chi2_score": 320.6121,
+    "combined_score": 0.606681,
+    "rank": 37
+  },
+  {
+    "position_0based": 168,
+    "position_1based": 169,
+    "mutual_info_score": 0.013883,
+    "chi2_score": 294.18,
+    "combined_score": 0.516194,
+    "rank": 113
+  },
+  {
+    "position_0based": 169,
+    "position_1based": 170,
+    "mutual_info_score": 0.011449,
+    "chi2_score": 188.4999,
+    "combined_score": 0.377799,
+    "rank": 170
+  },
+  {
+    "position_0based": 170,
+    "position_1based": 171,
+    "mutual_info_score": 0.016252,
+    "chi2_score": 296.6899,
+    "combined_score": 0.56207,
+    "rank": 70
+  },
+  {
+    "position_0based": 171,
+    "position_1based": 172,
+    "mutual_info_score": 0.014593,
+    "chi2_score": 275.9221,
+    "combined_score": 0.513119,
+    "rank": 117
+  },
+  {
+    "position_0based": 172,
+    "position_1based": 173,
+    "mutual_info_score": 0.009389,
+    "chi2_score": 151.4761,
+    "combined_score": 0.307073,
+    "rank": 197
+  },
+  {
+    "position_0based": 173,
+    "position_1based": 174,
+    "mutual_info_score": 0.017573,
+    "chi2_score": 311.0407,
+    "combined_score": 0.599101,
+    "rank": 41
+  },
+  {
+    "position_0based": 174,
+    "position_1based": 175,
+    "mutual_info_score": 0.016511,
+    "chi2_score": 331.2477,
+    "combined_score": 0.59743,
+    "rank": 44
+  },
+  {
+    "position_0based": 175,
+    "position_1based": 176,
+    "mutual_info_score": 0.012672,
+    "chi2_score": 246.6734,
+    "combined_score": 0.45184,
+    "rank": 135
+  },
+  {
+    "position_0based": 176,
+    "position_1based": 177,
+    "mutual_info_score": 0.018476,
+    "chi2_score": 329.1457,
+    "combined_score": 0.631777,
+    "rank": 22
+  },
+  {
+    "position_0based": 177,
+    "position_1based": 178,
+    "mutual_info_score": 0.016252,
+    "chi2_score": 341.0037,
+    "combined_score": 0.60129,
+    "rank": 39
+  },
+  {
+    "position_0based": 178,
+    "position_1based": 179,
+    "mutual_info_score": 0.010527,
+    "chi2_score": 196.0512,
+    "combined_score": 0.367496,
+    "rank": 176
+  },
+  {
+    "position_0based": 179,
+    "position_1based": 180,
+    "mutual_info_score": 0.014176,
+    "chi2_score": 247.3144,
+    "combined_score": 0.480116,
+    "rank": 130
+  },
+  {
+    "position_0based": 180,
+    "position_1based": 181,
+    "mutual_info_score": 0.014627,
+    "chi2_score": 319.562,
+    "combined_score": 0.552378,
+    "rank": 84
+  },
+  {
+    "position_0based": 181,
+    "position_1based": 182,
+    "mutual_info_score": 0.01198,
+    "chi2_score": 242.7733,
+    "combined_score": 0.435628,
+    "rank": 142
+  },
+  {
+    "position_0based": 182,
+    "position_1based": 183,
+    "mutual_info_score": 0.015844,
+    "chi2_score": 307.7852,
+    "combined_score": 0.564378,
+    "rank": 69
+  },
+  {
+    "position_0based": 183,
+    "position_1based": 184,
+    "mutual_info_score": 0.016268,
+    "chi2_score": 331.0931,
+    "combined_score": 0.59282,
+    "rank": 50
+  },
+  {
+    "position_0based": 184,
+    "position_1based": 185,
+    "mutual_info_score": 0.012229,
+    "chi2_score": 237.5165,
+    "combined_score": 0.435566,
+    "rank": 143
+  },
+  {
+    "position_0based": 185,
+    "position_1based": 186,
+    "mutual_info_score": 0.018345,
+    "chi2_score": 327.4437,
+    "combined_score": 0.627848,
+    "rank": 24
+  },
+  {
+    "position_0based": 186,
+    "position_1based": 187,
+    "mutual_info_score": 0.01425,
+    "chi2_score": 295.9648,
+    "combined_score": 0.52454,
+    "rank": 107
+  },
+  {
+    "position_0based": 187,
+    "position_1based": 188,
+    "mutual_info_score": 0.012043,
+    "chi2_score": 240.4014,
+    "combined_score": 0.434685,
+    "rank": 145
+  },
+  {
+    "position_0based": 188,
+    "position_1based": 189,
+    "mutual_info_score": 0.016808,
+    "chi2_score": 302.4321,
+    "combined_score": 0.5774,
+    "rank": 60
+  },
+  {
+    "position_0based": 189,
+    "position_1based": 190,
+    "mutual_info_score": 0.015193,
+    "chi2_score": 287.5922,
+    "combined_score": 0.534504,
+    "rank": 102
+  },
+  {
+    "position_0based": 190,
+    "position_1based": 191,
+    "mutual_info_score": 0.010231,
+    "chi2_score": 199.5771,
+    "combined_score": 0.36516,
+    "rank": 177
+  },
+  {
+    "position_0based": 191,
+    "position_1based": 192,
+    "mutual_info_score": 0.016443,
+    "chi2_score": 290.9862,
+    "combined_score": 0.560535,
+    "rank": 73
+  },
+  {
+    "position_0based": 192,
+    "position_1based": 193,
+    "mutual_info_score": 0.016895,
+    "chi2_score": 375.5232,
+    "combined_score": 0.643705,
+    "rank": 14
+  },
+  {
+    "position_0based": 193,
+    "position_1based": 194,
+    "mutual_info_score": 0.011658,
+    "chi2_score": 244.4568,
+    "combined_score": 0.431182,
+    "rank": 146
+  },
+  {
+    "position_0based": 194,
+    "position_1based": 195,
+    "mutual_info_score": 0.016034,
+    "chi2_score": 279.0528,
+    "combined_score": 0.542443,
+    "rank": 95
+  },
+  {
+    "position_0based": 195,
+    "position_1based": 196,
+    "mutual_info_score": 0.015836,
+    "chi2_score": 351.2328,
+    "combined_score": 0.602695,
+    "rank": 38
+  },
+  {
+    "position_0based": 196,
+    "position_1based": 197,
+    "mutual_info_score": 0.011209,
+    "chi2_score": 229.5896,
+    "combined_score": 0.409764,
+    "rank": 153
+  },
+  {
+    "position_0based": 197,
+    "position_1based": 198,
+    "mutual_info_score": 0.015673,
+    "chi2_score": 268.8149,
+    "combined_score": 0.526716,
+    "rank": 106
+  },
+  {
+    "position_0based": 198,
+    "position_1based": 199,
+    "mutual_info_score": 0.017578,
+    "chi2_score": 348.3774,
+    "combined_score": 0.632259,
+    "rank": 21
+  },
+  {
+    "position_0based": 199,
+    "position_1based": 200,
+    "mutual_info_score": 0.012187,
+    "chi2_score": 245.2012,
+    "combined_score": 0.4416,
+    "rank": 140
+  },
+  {
+    "position_0based": 200,
+    "position_1based": 201,
+    "mutual_info_score": 0.016984,
+    "chi2_score": 321.692,
+    "combined_score": 0.597683,
+    "rank": 42
+  }
+]

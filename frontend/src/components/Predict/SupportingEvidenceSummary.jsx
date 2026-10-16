@@ -2,22 +2,35 @@ import { useNavigate } from 'react-router-dom';
 import { FileCheck, ArrowRight, ShieldCheck, Database, CheckCircle2, Info, Loader2 } from 'lucide-react';
 import styles from './BlastCard.module.css';
 
-export default function SupportingEvidenceSummary({ blastData, predictionResult, sequence, isLoading = false }) {
+export default function SupportingEvidenceSummary({ blastData, predictionResult, sequence, evidenceData, isLoading = false }) {
   const navigate = useNavigate();
 
-  const topHit = blastData?.top_hit || predictionResult?.blast?.top_hit;
-  const status = isLoading
-    ? 'loading'
-    : (topHit ? 'completed' : 'empty');
+  const evidence = evidenceData || predictionResult?.evidence;
+  const blast = blastData || predictionResult?.blast;
 
-  const matchesCount = topHit ? 1 : 0;
+  const topHit = blast?.top_hit;
+  const blastMatches = topHit ? 1 : (blast?.hits?.length || 0);
+  const evidenceSourcesCount = evidence?.sources?.length || 0;
+  const matchesCount = blastMatches + evidenceSourcesCount;
+
+  const hasEvidence = matchesCount > 0 || (evidence && evidence.evidence_score && evidence.evidence_score !== "No External Evidence");
+
+  const statusText = isLoading 
+    ? 'Processing' 
+    : (hasEvidence ? 'Available' : 'No Matches Found');
+
+  const statusColor = isLoading 
+    ? '#38bdf8' 
+    : (hasEvidence ? '#4ade80' : '#f59e0b');
+
   const lastUpdated = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
   const handleViewEvidence = () => {
     // Store complete analysis context for the evidence page
     const evidenceState = {
       predictionResult,
-      blastData,
+      blastData: blast,
+      evidenceData: evidence,
       sequence,
       timestamp: new Date().toISOString(),
     };
@@ -49,15 +62,18 @@ export default function SupportingEvidenceSummary({ blastData, predictionResult,
               <Loader2 size={14} className="spin" />
               Retrieving Evidence...
             </span>
-          ) : topHit ? (
+          ) : hasEvidence ? (
             <span className={`${styles.statusBadge} ${styles.statusSuccess}`}>
               <CheckCircle2 size={14} />
               Evidence Available
             </span>
           ) : (
-            <span className={`${styles.statusBadge} ${styles.statusInfo}`}>
+            <span 
+              className={`${styles.statusBadge} ${styles.statusInfo}`}
+              style={{ color: '#f59e0b', borderColor: 'rgba(245, 158, 11, 0.3)', background: 'rgba(245, 158, 11, 0.1)' }}
+            >
               <Info size={14} />
-              Analysis Complete
+              No Matches Found
             </span>
           )}
         </div>
@@ -67,15 +83,17 @@ export default function SupportingEvidenceSummary({ blastData, predictionResult,
       <div className={styles.summaryGrid6} style={{ marginTop: '16px', marginBottom: '16px' }}>
         <div className={styles.summaryItem}>
           <span className={styles.sumLabel}>Evidence Status</span>
-          <strong className={styles.sumVal} style={{ color: '#4ade80' }}>
-            {isLoading ? 'Processing' : 'Available'}
+          <strong className={styles.sumVal} style={{ color: statusColor }}>
+            {statusText}
           </strong>
         </div>
 
         <div className={styles.summaryItem}>
           <span className={styles.sumLabel}>Evidence Sources</span>
           <strong className={styles.sumVal} style={{ fontSize: '0.82rem', color: '#38bdf8' }}>
-            ClinVar, NCBI, Sequence Similarity
+            {evidence?.sources?.length > 0
+              ? evidence.sources.join(', ')
+              : 'ClinVar, NCBI, Sequence Similarity'}
           </strong>
         </div>
 

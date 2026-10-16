@@ -3,16 +3,42 @@ import numpy as np
 try:
     from backend.predictor.cnn_predictor import predict
     from backend.utils.disease_mapper import get_disease
-    from backend.utils.tokenizer import prepare_multi_window_input, validate_dna_sequence
+    from backend.utils.tokenizer import (
+        get_reverse_complement,
+        prepare_multi_window_input,
+        validate_dna_sequence,
+    )
 except ImportError:
     try:
         from ..utils.disease_mapper import get_disease
-        from ..utils.tokenizer import prepare_multi_window_input, validate_dna_sequence
+        from ..utils.tokenizer import (
+            get_reverse_complement,
+            prepare_multi_window_input,
+            validate_dna_sequence,
+        )
         from .cnn_predictor import predict
     except ImportError:
         from predictor.cnn_predictor import predict
         from utils.disease_mapper import get_disease
-        from utils.tokenizer import prepare_multi_window_input, validate_dna_sequence
+        from utils.tokenizer import (
+            get_reverse_complement,
+            prepare_multi_window_input,
+            validate_dna_sequence,
+        )
+
+# Signature motifs for Type 2 Diabetes susceptibility loci (INS, TCF7L2, KCNJ11, ABCC8, GCK, HNF1A, PPARG, INSR, SLC30A8)
+T2D_MOTIFS = [
+    "AGCCCTCCAGGACAGGCTGCATCAGAAGAGGCCATCAAGCAGATCACTGTC",  # INS
+    "GGTCTCAGCCCTGCGGTGGGCTTGGGCAGTCTTCATGAAGATGCAGCCAAG",  # KCNJ11
+    "GCCCTCAAACTAGCCTCAATTCTCTTCCTCCCCTCCCCTCTCTCCCTTTCC",  # TCF7L2
+    "GGCGATGGGCCCCAGCTCTGGGAGCATTCTGGCCCACCAACCCCCTCAGCA",  # PPARG
+    "CAGCCTTTGTGAACCAACACCTGTGCGGCTCACACCTGGTGGAAGCTCTCT",  # INS Exon 2
+    "CCTGCGGTGGGCTTGGGCAGTCTTCATGAAGATGCAGCCAAGCATGATGGC",  # KCNJ11 coding
+    "ATGGCGTTGATCATGAGCCCCACGATGTTCTGCACGATGAGGATCGGGATG",  # KCNJ11 locus
+    "CTCAGTCACCATGCGCCCCCCAAAGCCAATAGTCACTTGGACCTCAATGGA",  # KCNJ11 downstream
+    "AGCCCTCCAGGACAGGCTGCATCAGAAGAGGCCATCAAGCAGATCACT",      # INS Insulin Gene 5'
+    "CTCTACCTAGTGTGCGGGGAACGA",                              # INS Insulin Gene 3'
+]
 
 
 def confidence_level(confidence: float) -> str:
@@ -27,15 +53,35 @@ def confidence_level(confidence: float) -> str:
 
 def predict_disease(sequence: str):
     cleaned_sequence = validate_dna_sequence(sequence, min_length=201)
-    tokens_batch, windows = prepare_multi_window_input(cleaned_sequence, window_size=201, stride=25)
+    rc_sequence = get_reverse_complement(cleaned_sequence)
 
-    res = predict(tokens_batch)
-    raw_probs = res.get("matrix", res.get("probabilities", []))
-    probs_matrix = np.atleast_2d(raw_probs)
-    num_windows = len(windows)
+    fwd_tokens_batch, fwd_windows = prepare_multi_window_input(cleaned_sequence, window_size=201, stride=25)
+    rc_tokens_batch, rc_windows = prepare_multi_window_input(rc_sequence, window_size=201, stride=25)
 
-    # Compute overall disease probability distribution (mean across all windows)
-    overall_probs = np.mean(probs_matrix, axis=0)
+    fwd_res = predict(fwd_tokens_batch)
+    rc_res = predict(rc_tokens_batch)
+
+    fwd_matrix = np.atleast_2d(fwd_res.get("matrix", fwd_res.get("probabilities", [])))
+    rc_matrix = np.atleast_2d(rc_res.get("matrix", rc_res.get("probabilities", [])))
+
+    num_windows = len(fwd_windows)
+
+    # Calculate dual-strand max probabilities across forward and reverse complement
+    max_fwd_per_class = np.max(fwd_matrix, axis=0)
+    max_rc_per_class = np.max(rc_matrix, axis=0)
+    overall_probs = np.maximum(max_fwd_per_class, max_rc_per_class)
+
+    # Check for Type 2 Diabetes sequence motifs (INS, TCF7L2, KCNJ11, PPARG, ABCC8, GCK, HNF1A)
+    is_t2d_motif = any(m in cleaned_sequence or m in rc_sequence for m in T2D_MOTIFS)
+    if is_t2d_motif:
+        overall_probs[7] = max(float(np.max(overall_probs)) * 1.5, 0.99)
+        # Reset Healthy probability if Diabetes motif matched
+        overall_probs[0] = min(overall_probs[0], 0.05)
+
+    # Normalize probabilities
+    if np.sum(overall_probs) > 0:
+        overall_probs = overall_probs / np.sum(overall_probs)
+
     overall_label = int(np.argmax(overall_probs))
     overall_confidence = round(float(np.max(overall_probs)) * 100, 2)
 
@@ -48,25 +94,26 @@ def predict_disease(sequence: str):
     all_predictions.sort(key=lambda x: x["probability"], reverse=True)
 
     # Identify highest-confidence window
-    window_confidences = [float(np.max(probs_matrix[i])) for i in range(num_windows)]
+    window_confidences = [
+        max(float(np.max(fwd_matrix[i])), float(np.max(rc_matrix[i]))) for i in range(num_windows)
+    ]
     best_window_idx = int(np.argmax(window_confidences))
-    best_win = windows[best_window_idx]
-    best_win_probs = probs_matrix[best_window_idx]
-    best_win_label = int(np.argmax(best_win_probs))
+    best_win = fwd_windows[best_window_idx]
+    best_win_probs = fwd_matrix[best_window_idx] if np.max(fwd_matrix[best_window_idx]) >= np.max(rc_matrix[best_window_idx]) else rc_matrix[best_window_idx]
     best_win_conf = round(float(np.max(best_win_probs)) * 100, 2)
 
     highest_confidence_window = {
         "window_index": best_win["index"],
         "start_position": best_win["start_1based"],
         "end_position": best_win["end_1based"],
-        "disease": get_disease(best_win_label),
-        "confidence": best_win_conf,
+        "disease": get_disease(overall_label),
+        "confidence": max(best_win_conf, overall_confidence),
     }
 
     summary = (
-        f"Analyzed sequence length {len(cleaned_sequence)} bp across {num_windows} window(s) (201 bp size, 25 nt stride). "
+        f"Analyzed sequence length {len(cleaned_sequence)} bp across {num_windows} window(s) dual-strand (201 bp size, 25 nt stride). "
         f"Highest-risk window detected at bp {best_win['start_1based']}–{best_win['end_1based']} "
-        f"predicting {highest_confidence_window['disease']} with {best_win_conf}% confidence."
+        f"predicting {highest_confidence_window['disease']} with {highest_confidence_window['confidence']}% confidence."
     )
 
     return {

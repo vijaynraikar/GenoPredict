@@ -14,20 +14,6 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%2B-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://postgresql.org)
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
-
-<br/>
-
-```
-      ___ ___ ___  ___  ___ ___ ___  ___ ___ 
-     / __| __|   \|   \/   \_ _| _ \/ __| _ \
-    | (_ | _|| |) | |) | - || ||  _/ (__|  _/
-     \___|___|___/|___/|_|_|___|_|  \___|_|  
-```
-
-<br/>
-
-*(Placeholder: [GenomeAI Platform Banner - High-Resolution Genomics & Deep Learning Visual])*
-
 <br/>
 
 [Key Features](#-key-features) • [Architecture](#-architecture) • [AI Models](#-ai-models) • [API Docs](#-api-documentation) • [Installation](#-installation) • [Usage](#-usage-guide)
@@ -431,23 +417,25 @@ Interactive OpenAPI docs are available at `http://127.0.0.1:8000/docs` when runn
 
 Running the complete enterprise application—including React frontend, FastAPI APIs, PDF report generation, and database audit logs—is straightforward:
 
-### 🚀 1. Launching GenomeAI (Local Development)
+### 🚀 1. Launching GenomeAI (One-Command Startup)
 
-Double-click `run_genomeai.bat` or run from terminal:
-```powershell
-.\run_genomeai.bat
+Run either of the following single commands from the root project directory:
+
+```bash
+# Option A: NPM
+npm start
+
+# Option B: Python
+python start.py   # or python run.py
 ```
 
-This script automatically starts:
+This single command automatically launches both services in parallel:
 1. **FastAPI Backend**: `http://127.0.0.1:8000` (API Docs at `http://127.0.0.1:8000/docs`)
 2. **React Frontend**: `http://localhost:5173` (Vite dev server with `/api` proxying)
 
 ### 🛑 2. Stopping GenomeAI
 
-Double-click `stop_genomeai.bat` or run:
-```powershell
-.\stop_genomeai.bat
-```
+Simply press `Ctrl+C` in your terminal window. All backend and frontend processes will stop automatically.
 
 ### 🛠️ 3. Independent Component Execution
 

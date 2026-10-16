@@ -75,20 +75,24 @@ def predict(tokens: np.ndarray) -> dict:
     """Run Transformer inference on tokenised input.
 
     Args:
-        tokens: shape (1, 201) int32 array (A=0, T=1, G=2, C=3, N=4)
+        tokens: shape (batch_size, 201) or (201,) int32 array (A=0, T=1, G=2, C=3, N=4)
 
     Returns:
-        dict with label, confidence, probabilities, inference_time_ms,
+        dict with label, confidence, probabilities, matrix, inference_time_ms,
         attentions (optional)
     """
     model, tokenizer = load_resources()
     device = _get_device()
 
-    # Convert integer tokens back to DNA string for the HuggingFace tokenizer
-    dna_string = _tokens_to_string(tokens[0])
+    if tokens.ndim == 1:
+        tokens_batch = np.expand_dims(tokens, axis=0)
+    else:
+        tokens_batch = tokens
+
+    dna_strings = [_tokens_to_string(row) for row in tokens_batch]
 
     inputs = tokenizer(
-        dna_string,
+        dna_strings,
         return_tensors="pt",
         truncation=True,
         padding="max_length",
@@ -105,25 +109,30 @@ def predict(tokens: np.ndarray) -> dict:
     elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
 
     logits = outputs.logits
-    probs = torch.softmax(logits, dim=-1).squeeze(0)
+    probs = torch.softmax(logits, dim=-1)
 
-    predicted_label = int(torch.argmax(probs).cpu().numpy())
-    confidence = float(probs[predicted_label].cpu().numpy())
+    if probs.shape[-1] < 10:
+        pad_size = 10 - probs.shape[-1]
+        probs = torch.nn.functional.pad(probs, (0, pad_size))
 
-    # Extract attention weights (last layer, average over heads)
-    # attentions: list of tensors, one per layer, shape (batch, heads, seq_len, seq_len)
-    # We'll return the averaged attention from the last layer
+    probs_np = probs.cpu().numpy()
+    probabilities = np.mean(probs_np, axis=0)
+
+    predicted_label = int(np.argmax(probabilities))
+    confidence = float(np.max(probabilities))
+
     attention_maps = None
     if outputs.attentions:
-        last_attn = outputs.attentions[-1]  # (1, n_heads, seq_len, seq_len)
+        last_attn = outputs.attentions[-1]
         attention_maps = last_attn.squeeze(0).mean(dim=0).cpu().numpy().tolist()
 
     return {
         "label": predicted_label,
         "confidence": confidence,
-        "probabilities": probs.cpu().numpy().tolist(),
+        "probabilities": probabilities.tolist(),
+        "matrix": probs_np.tolist(),
         "inference_time_ms": elapsed_ms,
-        "attentions": attention_maps,  # list of lists
+        "attentions": attention_maps,
     }
 
 

@@ -1,0 +1,12 @@
+{
+  "name": "genomeai",
+  "version": "1.0.0",
+  "description": "Next-Generation AI Framework for Genomic Disease Prediction & Variant Analysis",
+  "private": true,
+  "scripts": {
+    "start": "python start.py",
+    "dev": "python start.py",
+    "backend": "python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload",
+    "frontend": "cd frontend && npm run dev"
+  }
+}

@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 try:
+    from backend.api.chat_routes import router as chat_router
     from backend.api.routes import router
     from backend.database.connection import SessionLocal, init_db
     from backend.database.crud import seed_initial_data
@@ -18,8 +19,10 @@ except ImportError:
         from database.crud import seed_initial_data
         from services.model_loader import preload_models
 
+        from .api.chat_routes import router as chat_router
         from .api.routes import router
     except ImportError:
+        from api.chat_routes import router as chat_router
         from api.routes import router
         from database.connection import SessionLocal, init_db
         from database.crud import seed_initial_data
@@ -81,8 +84,9 @@ def health_check():
     }
 
 
-# Include API Router under /api prefix and root
+# Include API Routers under /api prefix and root
 app.include_router(router, prefix="/api")
+app.include_router(chat_router, prefix="/api")
 
 # Serve React static assets if frontend dist directory exists
 if FRONTEND_DIST_DIR.exists():
