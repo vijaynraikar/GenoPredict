@@ -613,11 +613,16 @@ class VariantAnnotationService:
         clinvar_rev = clinvar_result.get("review_status") if clinvar_result else None
 
         # Conflict Detection:
-        # Check if ClinVar reports internal conflicts
-        if clinvar_sig and "conflict" in clinvar_sig.lower():
-            conflicts.append("ClinVar reports conflicting classifications of pathogenicity among submitters.")
-        if clinvar_rev and "conflict" in clinvar_rev.lower() and not any("conflicting" in c.lower() for c in conflicts):
-            conflicts.append("ClinVar reports conflicting interpretations for this variant.")
+        # Check if ClinVar reports internal conflicts (ensuring 'no conflicts' is not flagged)
+        if clinvar_sig:
+            sig_lower = clinvar_sig.lower()
+            if ("conflicting" in sig_lower) or ("conflict" in sig_lower and "no conflict" not in sig_lower):
+                conflicts.append("ClinVar reports conflicting classifications of pathogenicity among submitters.")
+        if clinvar_rev:
+            rev_lower = clinvar_rev.lower()
+            if ("conflicting" in rev_lower) or ("conflict" in rev_lower and "no conflict" not in rev_lower):
+                if not any("conflicting" in c.lower() for c in conflicts):
+                    conflicts.append("ClinVar reports conflicting interpretations for this variant.")
 
         # Check for discrepancy between Local Knowledge and ClinVar
         if local_clin_sig and clinvar_sig:

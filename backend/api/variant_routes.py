@@ -9,10 +9,13 @@ Endpoints:
 from __future__ import annotations
 
 import asyncio
+import copy
+from datetime import datetime, timezone
 import io
+import json
 import logging
 import os
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from sqlalchemy.orm import Session
@@ -27,6 +30,8 @@ from backend.preprocessing.vcf_parser import (
     VCFSizeLimitExceeded,
     get_vcf_parser,
 )
+from backend.services.variant_annotation_service import get_variant_annotator
+from backend.services.variant_prioritization_service import get_variant_prioritizer
 
 try:
     from python_multipart.multipart import MultipartParser, parse_options_header
@@ -43,6 +48,8 @@ MAX_FORM_FIELD_BYTES = 1024                         # 1 KiB per non-file form fi
 ALLOWED_FORM_FIELDS = {"check_reference"}
 MAX_ALLOWED_FORM_FIELDS = 1
 MAX_CONCURRENT_VCF_UPLOADS = int(os.getenv("MAX_CONCURRENT_VCF_UPLOADS", "5"))
+MAX_ANNOTATION_BATCH_SIZE = 100                     # Documented maximum variant records per annotation batch request
+MAX_ANNOTATION_PAYLOAD_BYTES = 2 * 1024 * 1024        # 2 MiB bounded JSON body intake limit for annotation requests
 
 _upload_semaphore: Optional[asyncio.Semaphore] = None
 _semaphore_loop = None
@@ -517,4 +524,247 @@ def get_demo_vcf(
         "filename": "clinical_demo_panel.vcf",
         "description": "GRCh38 clinical oncology & hereditary disease demonstration panel with verified reference alleles for intake testing.",
         "content": DEMO_CLINICAL_VCF.strip(),
+    }
+
+
+@router.post("/annotate")
+async def annotate_variants_endpoint(
+    request: Request,
+    authorization: Optional[str] = Header(None),
+    db: Session = Depends(get_db),
+):
+    """Authenticated endpoint to annotate and prioritize a bounded batch of parsed genomic variants.
+
+    Enforces:
+    1. JWT authentication and laboratory tenancy resolution via _resolve_current_user_context.
+    2. Strict input validation rejecting non-JSON, empty, or oversized batches (> 100 variants).
+    3. Allele-verified annotation across ClinVar, NCBI Gene, and local curated knowledge.
+    4. Deterministic research prioritization (R1-R10 waterfall) on annotation outputs.
+    5. Input order and variant identity preservation across all returned items.
+    6. Fault isolation: lookup errors or malformed records do not invalidate other variants.
+    7. Unconditional manual review requirement (requires_manual_review = True).
+    """
+    # 1. Tenancy and Authentication Verification
+    user_ctx = _resolve_current_user_context(authorization, db)
+
+    # 2. Bounded Intake and JSON Extraction
+    cl_header = request.headers.get("content-length")
+    if cl_header:
+        try:
+            cl_val = int(cl_header)
+            if cl_val < 0:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail={"message": "Invalid negative Content-Length header.", "code": "INVALID_CONTENT_LENGTH"},
+                )
+            if cl_val > MAX_ANNOTATION_PAYLOAD_BYTES:
+                raise HTTPException(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    detail={
+                        "message": f"Declared Content-Length ({cl_val:,} bytes) exceeds maximum payload limit of {MAX_ANNOTATION_PAYLOAD_BYTES // (1024 * 1024)} MB.",
+                        "code": "PAYLOAD_TOO_LARGE",
+                    },
+                )
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"message": "Invalid non-numeric Content-Length header.", "code": "INVALID_CONTENT_LENGTH"},
+            )
+
+    body_chunks = []
+    total_received = 0
+    async for chunk in request.stream():
+        total_received += len(chunk)
+        if total_received > MAX_ANNOTATION_PAYLOAD_BYTES:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail={
+                    "message": f"Request body exceeds maximum payload limit of {MAX_ANNOTATION_PAYLOAD_BYTES // (1024 * 1024)} MB.",
+                    "code": "PAYLOAD_TOO_LARGE",
+                },
+            )
+        body_chunks.append(chunk)
+
+    raw_body = b"".join(body_chunks)
+    try:
+        body = json.loads(raw_body.decode("utf-8")) if raw_body else {}
+    except Exception as parse_err:
+        logger.warning("Failed to parse variant annotation JSON payload: %s", parse_err)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"message": "Malformed JSON payload in request body.", "code": "MALFORMED_JSON"},
+        )
+
+    if not isinstance(body, dict):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"message": "Request body must be a JSON object.", "code": "MALFORMED_INPUT"},
+        )
+
+    # Accept either 'variants' or 'records' (as produced by /validate or /upload)
+    variants_list = body.get("variants") if "variants" in body else body.get("records")
+    if variants_list is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"message": "Request body must contain a 'variants' or 'records' list.", "code": "MISSING_VARIANTS"},
+        )
+
+    if not isinstance(variants_list, list):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"message": "The 'variants' field must be a list of variant records.", "code": "INVALID_VARIANTS_TYPE"},
+        )
+
+    if len(variants_list) == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"message": "Variant batch is empty. At least one variant record is required.", "code": "EMPTY_BATCH"},
+        )
+
+    if len(variants_list) > MAX_ANNOTATION_BATCH_SIZE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "message": f"Variant batch size ({len(variants_list)}) exceeds maximum allowed limit of {MAX_ANNOTATION_BATCH_SIZE} records per request.",
+                "code": "BATCH_SIZE_EXCEEDED",
+                "max_batch_size": MAX_ANNOTATION_BATCH_SIZE,
+            },
+        )
+
+    default_assembly = str(body.get("assembly") or "GRCh38").strip()
+
+    # 3. Safe Per-Variant Annotation with Bounded Concurrency
+    annotator = get_variant_annotator()
+    prioritizer = get_variant_prioritizer()
+
+    async def _safe_annotate(raw_var: Any, idx: int) -> Dict[str, Any]:
+        if not isinstance(raw_var, dict):
+            return {
+                "variant_id": f"unsupported_record_{idx + 1}",
+                "assembly": default_assembly,
+                "chrom": "Unknown",
+                "pos": 0,
+                "ref": "",
+                "alt": "",
+                "id": ".",
+                "qual": None,
+                "filter": "FAIL",
+                "variant_type": "UNKNOWN",
+                "reference_status": "UNCHECKED",
+                "is_multiallelic": False,
+                "multiallelic_index": None,
+                "annotation_status": "UNSUPPORTED",
+                "quality_warning": None,
+                "gene": None,
+                "consequence": None,
+                "clinvar": None,
+                "local_knowledge": None,
+                "sources": [],
+                "conflicts": [],
+                "warnings": ["Variant record must be a JSON dictionary object."],
+                "retrieval_timestamp": datetime.now(timezone.utc).isoformat(),
+            }
+        try:
+            return await annotator.annotate_variant(raw_var, default_assembly=default_assembly)
+        except Exception as exc:
+            logger.exception("Unexpected exception annotating variant at index %d: %s", idx, exc)
+            return {
+                "variant_id": str(raw_var.get("variant_id") or raw_var.get("id") or f"variant_{idx + 1}"),
+                "assembly": str(raw_var.get("assembly") or default_assembly),
+                "chrom": str(raw_var.get("chrom") or raw_var.get("chromosome") or "Unknown"),
+                "pos": raw_var.get("pos") or raw_var.get("position") or 0,
+                "ref": str(raw_var.get("ref") or ""),
+                "alt": str(raw_var.get("alt") or ""),
+                "id": str(raw_var.get("id") or "."),
+                "qual": raw_var.get("qual"),
+                "filter": str(raw_var.get("filter") or "FAIL"),
+                "variant_type": str(raw_var.get("variant_type") or "UNKNOWN"),
+                "reference_status": str(raw_var.get("reference_status") or raw_var.get("ref_genome_status") or "UNCHECKED"),
+                "is_multiallelic": bool(raw_var.get("is_multiallelic", False)),
+                "multiallelic_index": raw_var.get("multiallelic_index"),
+                "annotation_status": "FAILED",
+                "quality_warning": None,
+                "gene": None,
+                "consequence": None,
+                "clinvar": None,
+                "local_knowledge": None,
+                "sources": [{"name": "Annotation Engine", "status": "ERROR", "details": "Internal lookup error occurred."}],
+                "conflicts": [],
+                "warnings": ["Annotation process encountered an unexpected internal error during record processing."],
+                "retrieval_timestamp": datetime.now(timezone.utc).isoformat(),
+            }
+
+    # Execute annotations asynchronously in exact input order
+    annotation_tasks = [_safe_annotate(v, idx) for idx, v in enumerate(variants_list)]
+    annotated_variants = await asyncio.gather(*annotation_tasks)
+
+    # 4. Safe Prioritization on Annotated Outputs (Strict Order Preservation)
+    results = []
+    for idx, (raw_var, ann) in enumerate(zip(variants_list, annotated_variants)):
+        try:
+            prio = prioritizer.prioritize_variant(ann)
+        except Exception as p_err:
+            logger.exception("Unexpected exception prioritizing variant at index %d: %s", idx, p_err)
+            prio = {
+                "variant_id": str(ann.get("variant_id") or f"variant_{idx + 1}"),
+                "priority_category": "REVIEW_UNCERTAIN",
+                "priority_label": "Uncertain Review Priority (Prioritization Error)",
+                "priority_reasons": ["Automated prioritization encountered an unexpected internal error during rule evaluation."],
+                "supporting_evidence": [],
+                "conflicting_evidence": [],
+                "quality_warnings": [],
+                "evidence_completeness": "INSUFFICIENT",
+                "requires_manual_review": True,
+                "limitations": ["Automated prioritization failed; full manual case review is required."],
+                "rule_version": "2.2.0",
+                "annotated_variant": copy.deepcopy(ann),
+            }
+
+        # Original input identifier preserved if supplied
+        input_var_id = (
+            raw_var.get("variant_id") or raw_var.get("id")
+            if isinstance(raw_var, dict)
+            else None
+        ) or ann.get("variant_id")
+
+        # Consolidate conflicts and quality warnings across annotation and prioritization
+        merged_conflicts = list(prio.get("conflicting_evidence") or [])
+        for c in (ann.get("conflicts") or []):
+            if c and c not in merged_conflicts:
+                merged_conflicts.append(c)
+
+        merged_quality_warnings = list(prio.get("quality_warnings") or [])
+        if ann.get("quality_warning") and ann.get("quality_warning") not in merged_quality_warnings:
+            merged_quality_warnings.append(ann.get("quality_warning"))
+
+        results.append({
+            "variant_id": input_var_id,
+            "input_index": idx,
+            "annotation": ann,
+            "prioritization": prio,
+            "sources": ann.get("sources", []),
+            "conflicts": merged_conflicts,
+            "warnings": ann.get("warnings", []),
+            "reference_status": ann.get("reference_status"),
+            "quality_warnings": merged_quality_warnings,
+            "evidence_completeness": prio.get("evidence_completeness"),
+            "limitations": prio.get("limitations", []),
+            "requires_manual_review": prio.get("requires_manual_review", True),
+        })
+
+    return {
+        "success": True,
+        "total_variants": len(results),
+        "annotated_count": sum(1 for r in results if r["annotation"].get("annotation_status") == "ANNOTATED"),
+        "partial_count": sum(1 for r in results if r["annotation"].get("annotation_status") == "PARTIAL"),
+        "unannotated_count": sum(
+            1 for r in results if r["annotation"].get("annotation_status") in ("UNANNOTATED", "FAILED", "UNSUPPORTED")
+        ),
+        "results": results,
+        "user_context": {
+            "role": user_ctx.get("role"),
+            "laboratory": user_ctx.get("laboratory_name"),
+            "user_id": user_ctx.get("user_id"),
+            "lab_id": user_ctx.get("lab_id"),
+        },
     }
