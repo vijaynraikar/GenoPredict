@@ -1,16 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Dna, Menu, X, User
 } from 'lucide-react';
-import { fetchHealth, fetchCurrentUser } from '../api/client';
+import { fetchHealth } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import UserProfileModal from './UserProfileModal';
 
 export default function Navbar({ mobileMenuOpen = false, onToggleMobileMenu }) {
+  const { isAuthenticated, user } = useAuth();
   const [apiOnline, setApiOnline] = useState(false);
   const [apiChecking, setApiChecking] = useState(true);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
-  const [userInitials, setUserInitials] = useState('S');
+
+  const userInitials = useMemo(() => {
+    if (!isAuthenticated || !user?.full_name) return '?';
+    const nameParts = user.full_name.trim().split(' ');
+    return nameParts.length > 1
+      ? (nameParts[0][0] + nameParts[nameParts.length - 1][0]).toUpperCase()
+      : nameParts[0][0].toUpperCase();
+  }, [isAuthenticated, user]);
 
   useEffect(() => {
     let mounted = true;
@@ -25,22 +34,6 @@ export default function Navbar({ mobileMenuOpen = false, onToggleMobileMenu }) {
       }
     };
     check();
-
-    const loadUser = async () => {
-      try {
-        const data = await fetchCurrentUser();
-        if (mounted && data?.user?.full_name) {
-          const nameParts = data.user.full_name.trim().split(' ');
-          const initials = nameParts.length > 1
-            ? (nameParts[0][0] + nameParts[nameParts.length - 1][0]).toUpperCase()
-            : nameParts[0][0].toUpperCase();
-          setUserInitials(initials);
-        }
-      } catch {
-        // Keeps default S
-      }
-    };
-    loadUser();
 
     const interval = setInterval(check, 30000);
     return () => {

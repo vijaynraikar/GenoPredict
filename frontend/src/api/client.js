@@ -16,7 +16,11 @@ const client = axios.create({
 client.interceptors.request.use((config) => {
   const token = localStorage.getItem('genomeai_token');
   if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+    if (config.headers && typeof config.headers.set === 'function') {
+      config.headers.set('Authorization', `Bearer ${token}`);
+    } else {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
   }
   return config;
 });
@@ -31,6 +35,13 @@ client.interceptors.response.use(
         error.response.data = JSON.parse(text);
       } catch (parseErr) {
         // Not JSON blob, leave as is
+      }
+    }
+
+    if (error.response?.status === 401) {
+      const detailMsg = error.response?.data?.detail?.message;
+      if (typeof detailMsg === 'string' && (detailMsg.includes('Invalid or expired') || detailMsg.includes('no longer exists'))) {
+        localStorage.removeItem('genomeai_token');
       }
     }
 
@@ -291,9 +302,38 @@ export async function sendChatMessage(message, {
   return data;
 }
 
+// ============================================================
+// Genomic Variant Workspace (VCF Ingestion & Validation)
+// ============================================================
+
+export async function uploadAndValidateVcf(file, { checkReference = true } = {}) {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('check_reference', String(checkReference));
+
+  const { data } = await client.post('/variants/validate', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+  return data;
+}
+
+export async function fetchDemoVcf() {
+  const { data } = await client.get('/variants/demo');
+  return data;
+}
+
 export function logoutUser() {
   localStorage.removeItem('genomeai_token');
 }
 
-export default client;
+export function getAuthToken() {
+  return localStorage.getItem('genomeai_token');
+}
 
+export function isAuthenticated() {
+  return Boolean(localStorage.getItem('genomeai_token'));
+}
+
+export default client;

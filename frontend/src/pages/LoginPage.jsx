@@ -4,11 +4,12 @@ import { motion } from 'framer-motion';
 import { Dna, Lock, Mail, ArrowRight, AlertCircle, ShieldCheck } from 'lucide-react';
 import GlassCard from '../components/GlassCard';
 import GradientButton from '../components/GradientButton';
-import { loginUser } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const { showSuccess, showError } = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,9 +24,11 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      await loginUser(email, password);
+      await login(email, password);
       showSuccess('Authenticated successfully!');
-      navigate('/');
+      const searchParams = new URLSearchParams(window.location.search);
+      const redirect = searchParams.get('redirect') || '/variants';
+      navigate(redirect);
     } catch (err) {
       const msg = err?.response?.data?.detail?.message || 'Authentication failed. Please check credentials.';
       showError(msg);

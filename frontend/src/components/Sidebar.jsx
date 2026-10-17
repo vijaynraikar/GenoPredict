@@ -6,11 +6,12 @@ import {
   Settings, Info, LogOut, ChevronLeft, ChevronRight, User, ShieldCheck, X,
   Stethoscope, Eye, Cpu, Sliders, BarChart2, Layers, Bot, Sparkles
 } from 'lucide-react';
-import { fetchCurrentUser, logoutUser } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import UserProfileModal from './UserProfileModal';
 
 const sidebarNavLinks = [
   { label: 'Dashboard', to: '/', icon: LayoutDashboard },
+  { label: 'Variant Workspace', to: '/variants', icon: FileCheck },
   { label: 'New Analysis', to: '/analysis', icon: Dna },
   { label: 'AI Assistant', to: '/chat', icon: Bot },
   { label: 'History', to: '/history', icon: Clock },
@@ -28,36 +29,11 @@ export default function Sidebar({
 }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const { isAuthenticated, user, laboratory, logout } = useAuth();
   const [profileModalOpen, setProfileModalOpen] = useState(false);
-  const [userProfile, setUserProfile] = useState({
-    name: 'Suhani',
-    email: 'molecules',
-    role: 'Administrator',
-    labName: 'Central Genomics Institute',
-  });
-
-  useEffect(() => {
-    let mounted = true;
-    const loadProfile = async () => {
-      try {
-        const data = await fetchCurrentUser();
-        if (mounted && data.user) {
-          setUserProfile({
-            name: data.user.full_name || 'Suhani',
-            email: data.user.email || 'molecules',
-            role: data.user.role || 'Administrator',
-            labName: data.laboratory?.name || 'Central Genomics Institute',
-          });
-        }
-      } catch {
-        // Keeps default
-      }
-    };
-    loadProfile();
-  }, []);
 
   const handleLogout = () => {
-    logoutUser();
+    logout();
     navigate('/login');
   };
 
@@ -126,37 +102,56 @@ export default function Sidebar({
 
       {/* User Profile Footer */}
       <div className="border-t border-slate-800/80 pt-3 mt-2 shrink-0">
-        {(!collapsed || isMobile) && (
-          <div
-            onClick={() => setProfileModalOpen(true)}
-            className="mb-3 p-3 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-emerald-500/40 hover:bg-slate-900 cursor-pointer transition-all duration-200 group"
-            title="Click to view user details"
-          >
-            <div className="flex items-center gap-2 mb-1.5">
-              <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-bold text-xs shrink-0 group-hover:scale-105 transition-transform">
-                <User className="w-4 h-4" />
+        {isAuthenticated && user ? (
+          <>
+            {(!collapsed || isMobile) && (
+              <div
+                onClick={() => setProfileModalOpen(true)}
+                className="mb-3 p-3 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-emerald-500/40 hover:bg-slate-900 cursor-pointer transition-all duration-200 group"
+                title="Click to view user details"
+              >
+                <div className="flex items-center gap-2 mb-1.5">
+                  <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-bold text-xs shrink-0 group-hover:scale-105 transition-transform">
+                    <User className="w-4 h-4" />
+                  </div>
+                  <div className="overflow-hidden">
+                    <p className="text-xs font-bold text-slate-100 truncate group-hover:text-emerald-400 transition-colors">
+                      {user.full_name || 'Laboratory Staff'}
+                    </p>
+                    <p className="text-[10px] text-slate-400 truncate">
+                      {user.email || laboratory?.name || 'Central Genomics Institute'}
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-block px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                  {user.role || 'Staff'}
+                </span>
               </div>
-              <div className="overflow-hidden">
-                <p className="text-xs font-bold text-slate-100 truncate group-hover:text-emerald-400 transition-colors">{userProfile.name}</p>
-                <p className="text-[10px] text-slate-400 truncate">{userProfile.email || userProfile.labName}</p>
-              </div>
-            </div>
-            <span className="inline-block px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              {userProfile.role}
-            </span>
-          </div>
-        )}
+            )}
 
-        <button
-          onClick={handleLogout}
-          className={`flex items-center gap-2 w-full px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-950/40 hover:border-rose-500/30 border border-transparent transition-all cursor-pointer ${
-            collapsed && !isMobile ? 'justify-center' : ''
-          }`}
-          title="Sign out of LIS"
-        >
-          <LogOut className="w-4 h-4 shrink-0" />
-          {(!collapsed || isMobile) && <span>Sign Out</span>}
-        </button>
+            <button
+              onClick={handleLogout}
+              className={`flex items-center gap-2 w-full px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-950/40 hover:border-rose-500/30 border border-transparent transition-all cursor-pointer ${
+                collapsed && !isMobile ? 'justify-center' : ''
+              }`}
+              title="Sign out of LIS"
+            >
+              <LogOut className="w-4 h-4 shrink-0" />
+              {(!collapsed || isMobile) && <span>Sign Out</span>}
+            </button>
+          </>
+        ) : (
+          <Link
+            to="/login"
+            className={`flex items-center gap-2 w-full px-3 py-2.5 rounded-xl text-xs font-semibold text-emerald-400 bg-emerald-950/40 hover:bg-emerald-900/60 border border-emerald-800/50 transition-all cursor-pointer ${
+              collapsed && !isMobile ? 'justify-center' : ''
+            }`}
+            title="Sign in to Laboratory LIS"
+          >
+            <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-400" />
+            {(!collapsed || isMobile) && <span>Sign In to LIS</span>}
+          </Link>
+        )}
       </div>
     </div>
   );

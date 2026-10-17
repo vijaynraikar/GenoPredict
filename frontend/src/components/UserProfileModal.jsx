@@ -1,69 +1,49 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
   User, ShieldCheck, Mail, Building2, Key, CheckCircle2, Clock, LogOut, X, ExternalLink, ShieldAlert, Cpu
 } from 'lucide-react';
-import { fetchCurrentUser, logoutUser } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 
 export default function UserProfileModal({ isOpen, onClose }) {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
-  const [profile, setProfile] = useState({
-    name: 'Suhani',
-    email: 'molecules',
-    role: 'Administrator',
-    labName: 'Central Genomics Institute',
-    userId: 'USR-8942-LIS',
-    joinedDate: 'August 2026',
-    status: 'Active',
-    permissions: [
-      'DNA Sequence Inference & SHAP Analysis',
-      'Clinical PDF Report Generation',
-      'Laboratory Audit Logs & User Management',
-      'AI Model Benchmark & LIS Administration'
-    ]
-  });
+  const { isAuthenticated, user, laboratory, logout } = useAuth();
 
-  useEffect(() => {
-    if (!isOpen) return;
-
-    let mounted = true;
-    const loadData = async () => {
-      setLoading(true);
-      try {
-        const data = await fetchCurrentUser();
-        if (mounted && data?.user) {
-          setProfile({
-            name: data.user.full_name || 'Suhani',
-            email: data.user.email || 'molecules',
-            role: data.user.role || 'Administrator',
-            labName: data.laboratory?.name || 'Central Genomics Institute',
-            userId: `USR-${data.user.id || 101}-LIS`,
-            joinedDate: data.user.created_at ? new Date(data.user.created_at).toLocaleDateString() : 'August 2026',
-            status: 'Active & Verified',
-            permissions: [
-              'DNA Sequence Inference & SHAP Analysis',
-              'Clinical PDF Report Generation',
-              'Laboratory Audit Logs & User Management',
-              'AI Model Benchmark & LIS Administration'
-            ]
-          });
-        }
-      } catch {
-        // Keeps fallback demo state
-      } finally {
-        if (mounted) setLoading(false);
+  const isAuth = isAuthenticated && Boolean(user);
+  const profile = isAuth
+    ? {
+        name: user.full_name || 'Laboratory Staff',
+        email: user.email || '',
+        role: user.role || 'Staff',
+        labName: laboratory?.name || 'Central Genomics Institute',
+        userId: `USR-${user.id || 101}-LIS`,
+        joinedDate: user.created_at ? new Date(user.created_at).toLocaleDateString() : 'October 2026',
+        status: 'Active & Verified',
+        permissions: [
+          'DNA Sequence Inference & SHAP Analysis',
+          'VCF Variant Intake & Validation',
+          'Clinical PDF Report Generation',
+          'Laboratory Audit Logs & User Management',
+        ],
       }
-    };
-    loadData();
-
-    return () => { mounted = false; };
-  }, [isOpen]);
+    : {
+        name: 'Guest User',
+        email: 'Unauthenticated session',
+        role: 'Guest / Unauthenticated',
+        labName: 'Central Genomics Institute',
+        userId: 'LIS-GUEST',
+        joinedDate: 'N/A',
+        status: 'Sign-in required',
+        permissions: [
+          'DNA Sequence Inference & SHAP Analysis (Read-Only Demo)',
+          'Sign in required for VCF ingestion, reports, and lab administration',
+        ],
+      };
 
   const handleLogout = () => {
     onClose();
-    logoutUser();
+    logout();
     navigate('/login');
   };
 
@@ -182,21 +162,36 @@ export default function UserProfileModal({ isOpen, onClose }) {
 
             {/* Action Buttons */}
             <div className="pt-2 flex items-center gap-2">
-              <button
-                onClick={handleGoToUsers}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 transition-colors"
-              >
-                <span>Manage Users</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </button>
+              {isAuth ? (
+                <>
+                  <button
+                    onClick={handleGoToUsers}
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 transition-colors"
+                  >
+                    <span>Manage Users</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </button>
 
-              <button
-                onClick={handleLogout}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition-colors"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Sign Out</span>
-              </button>
+                  <button
+                    onClick={handleLogout}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign Out</span>
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={() => {
+                    onClose();
+                    navigate('/login');
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30 transition-colors cursor-pointer"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Sign In to Laboratory LIS</span>
+                </button>
+              )}
             </div>
           </div>
         </motion.div>

@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 try:
     from backend.api.chat_routes import router as chat_router
     from backend.api.routes import router
+    from backend.api.variant_routes import router as variant_router
     from backend.database.connection import SessionLocal, init_db
     from backend.database.crud import seed_initial_data
     from backend.services.model_loader import preload_models
@@ -21,9 +22,11 @@ except ImportError:
 
         from .api.chat_routes import router as chat_router
         from .api.routes import router
+        from .api.variant_routes import router as variant_router
     except ImportError:
         from api.chat_routes import router as chat_router
         from api.routes import router
+        from api.variant_routes import router as variant_router
         from database.connection import SessionLocal, init_db
         from database.crud import seed_initial_data
         from services.model_loader import preload_models
@@ -87,6 +90,7 @@ def health_check():
 # Include API Routers under /api prefix and root
 app.include_router(router, prefix="/api")
 app.include_router(chat_router, prefix="/api")
+app.include_router(variant_router, prefix="/api")
 
 # Serve React static assets if frontend dist directory exists
 if FRONTEND_DIST_DIR.exists():

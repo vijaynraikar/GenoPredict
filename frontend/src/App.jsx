@@ -13,6 +13,7 @@ import LabUsersPage from './pages/LabUsersPage';
 import LabManagementPage from './pages/LabManagementPage';
 import AnalysisResultPage from './pages/AnalysisResultPage';
 import ChatAssistantPage from './pages/ChatAssistantPage';
+import VariantWorkspacePage from './pages/VariantWorkspacePage';
 import ChatWidget from './components/Chat/ChatWidget';
 
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register-lab" element={<RegisterLabPage />} />
         <Route path="/" element={<AdminDashboard />} />
+        <Route path="/variants" element={<VariantWorkspacePage />} />
         <Route path="/analysis" element={<PredictPage />} />
         <Route path="/analysis-result" element={<AnalysisResultPage />} />
         <Route path="/predict" element={<PredictPage />} />

@@ -38,9 +38,12 @@ class SequenceExtractor:
         "MT": "NC_012920.1",
     }
 
-    def __init__(self, genome_path):
-
-        self.genome = Fasta(genome_path, sequence_always_upper=True)
+    def __init__(self, genome_path, read_only: bool = True):
+        kwargs = {"sequence_always_upper": True}
+        if read_only:
+            kwargs["build_index"] = False
+            kwargs["rebuild"] = False
+        self.genome = Fasta(genome_path, **kwargs)
 
     def chromosome_name(self, chromosome):
 
