@@ -324,6 +324,14 @@ export async function fetchDemoVcf() {
   return data;
 }
 
+export async function annotateVariants(variants, { assembly = 'GRCh38' } = {}) {
+  const { data } = await client.post('/variants/annotate', {
+    assembly,
+    variants,
+  });
+  return data;
+}
+
 export function logoutUser() {
   localStorage.removeItem('genomeai_token');
 }
