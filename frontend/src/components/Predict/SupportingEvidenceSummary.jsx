@@ -8,12 +8,23 @@ export default function SupportingEvidenceSummary({ blastData, predictionResult,
   const evidence = evidenceData || predictionResult?.evidence;
   const blast = blastData || predictionResult?.blast;
 
+  const clinvar = evidence?.clinvar_evidence;
+  const ncbiGene = evidence?.ncbi_evidence;
+  const local = evidence?.local_evidence;
   const topHit = blast?.top_hit;
-  const blastMatches = topHit ? 1 : (blast?.hits?.length || 0);
-  const evidenceSourcesCount = evidence?.sources?.length || 0;
-  const matchesCount = blastMatches + evidenceSourcesCount;
-
-  const hasEvidence = matchesCount > 0 || (evidence && evidence.evidence_score && evidence.evidence_score !== "No External Evidence");
+  const hasLocalRecord = Boolean(
+    local?.found && local?.mapped_variant_info && local.mapped_variant_info.startsWith('Allele ID '),
+  );
+  const evidenceSources = [
+    hasLocalRecord && 'GenomeAI Local Database',
+    clinvar?.verified && clinvar?.clinvar_id && 'NCBI ClinVar API',
+    ncbiGene?.verified && ncbiGene?.ncbi_gene_id && 'NCBI Gene API',
+  ].filter(Boolean);
+  const hasBlastMatch = Boolean(
+    blast?.status === 'completed' && topHit?.accession && topHit.accession !== 'N/A',
+  );
+  const matchesCount = evidenceSources.length + (hasBlastMatch ? 1 : 0);
+  const hasEvidence = matchesCount > 0;
 
   const statusText = isLoading 
     ? 'Processing' 
@@ -26,19 +37,13 @@ export default function SupportingEvidenceSummary({ blastData, predictionResult,
   const lastUpdated = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
   const handleViewEvidence = () => {
-    // Store complete analysis context for the evidence page
     const evidenceState = {
-      predictionResult,
+      prediction: predictionResult?.predicted_disease,
+      confidence: predictionResult?.confidence,
+      analysisId: predictionResult?.analysis_id,
       blastData: blast,
       evidenceData: evidence,
-      sequence,
-      timestamp: new Date().toISOString(),
     };
-    try {
-      localStorage.setItem('genomeai_current_evidence', JSON.stringify(evidenceState));
-    } catch {
-      // Ignore storage quota errors if any
-    }
     navigate('/evidence', { state: evidenceState });
   };
 
@@ -51,7 +56,7 @@ export default function SupportingEvidenceSummary({ blastData, predictionResult,
             Supporting Evidence
           </h3>
           <p className={styles.secSub}>
-            Integrated multi-source genomic evidence (ClinVar, NCBI, Sequence Similarity) validating AI predictions.
+            Sources and matches returned for this analysis.
           </p>
         </div>
 
@@ -91,9 +96,9 @@ export default function SupportingEvidenceSummary({ blastData, predictionResult,
         <div className={styles.summaryItem}>
           <span className={styles.sumLabel}>Evidence Sources</span>
           <strong className={styles.sumVal} style={{ fontSize: '0.82rem', color: '#38bdf8' }}>
-            {evidence?.sources?.length > 0
-              ? evidence.sources.join(', ')
-              : 'ClinVar, NCBI, Sequence Similarity'}
+            {evidenceSources.length > 0 || hasBlastMatch
+              ? [...evidenceSources, ...(hasBlastMatch ? ['NCBI Sequence Similarity'] : [])].join(', ')
+              : 'None'}
           </strong>
         </div>
 

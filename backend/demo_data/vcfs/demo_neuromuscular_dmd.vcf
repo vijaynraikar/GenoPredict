@@ -1,0 +1,19 @@
+##fileformat=VCFv4.2
+##fileDate=20261022
+##source=GenomeAISyntheticDemoPanel
+##reference=GRCh38.p14
+##synthetic=true
+##comment="Synthetic demonstration panel for Neuromuscular Disorder / Duchenne Muscular Dystrophy (DMD) and Congenital Myopathy Evaluation. All alleles verified against GRCh38 human reference assembly. Demonstration dataset only."
+##INFO=<ID=DP,Number=1,Type=Integer,Description="Total Read Depth">
+##INFO=<ID=AF,Number=A,Type=Float,Description="Allele Frequency">
+##INFO=<ID=GENE,Number=1,Type=String,Description="Associated Gene Symbol">
+##INFO=<ID=CLNSIG,Number=1,Type=String,Description="ClinVar Clinical Significance">
+##FILTER=<ID=PASS,Description="All quality filters passed">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic Depths">
+##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Read Depth">
+##FORMAT=<ID=GQ,Number=1,Type=Integer,Description="Genotype Quality">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	PAT_2026_0009
+chrX	31119220	rs137852800	A	G	999	PASS	DP=145;AF=1.00;GENE=DMD;CLNSIG=Pathogenic	GT:AD:DP:GQ	1/1:0,145:145:99
+chrX	32380000	rs137852801	A	T	920	PASS	DP=130;AF=1.00;GENE=DMD;CLNSIG=Likely_pathogenic	GT:AD:DP:GQ	1/1:2,128:130:99
+chr19	38499420	rs193922380	G	A	650	PASS	DP=110;AF=0.48;GENE=RYR1;CLNSIG=Uncertain_significance	GT:AD:DP:GQ	0/1:57,53:110:99

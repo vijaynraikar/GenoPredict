@@ -32,24 +32,34 @@ export default function AnalysisResultPage() {
     );
   }
 
-  const { result, selectedModel, sampleId, patientId, cleanedSeq } = state;
+  const { result, selectedModel, sampleId, patientId, patientName, patientDetails, cleanedSeq } = state;
 
   const handleDownloadReport = async () => {
+    const reportTab = window.open('', '_blank');
     setIsDownloadingPdf(true);
     try {
       const blob = await downloadPredictionReport(cleanedSeq, {
         model: selectedModel,
-        patientName: patientId || 'Anonymous Patient',
+        patientId: patientDetails?.patient_id || patientId || '',
+        analysisId: result.analysis_id || '',
       });
       const url = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `GenomeAI_Report_${sampleId}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      showSuccess('Clinical PDF Report downloaded successfully!');
+      if (reportTab) {
+        reportTab.opener = null;
+        reportTab.location.replace(url);
+        showSuccess('Clinical PDF Report opened in a new tab.');
+      } else {
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', `GenomeAI_Report_${sampleId}.pdf`);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        showSuccess('Clinical PDF Report downloaded successfully.');
+      }
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
     } catch (err) {
+      reportTab?.close();
       showError(err.response?.data?.detail?.message || err.message || 'Failed to generate PDF report.');
     } finally {
       setIsDownloadingPdf(false);
@@ -70,7 +80,7 @@ export default function AnalysisResultPage() {
         {/* Prediction Outcome Card */}
         <Card gradient glow className="border-emerald-500/40">
           <CardHeader
-            title="Primary Diagnostic Prediction"
+            title="Primary Model Prediction"
             subtitle={`Inference completed using ${selectedModel.toUpperCase()} Neural Model`}
             icon={Award}
             action={
@@ -82,14 +92,14 @@ export default function AnalysisResultPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
             <div className="md:col-span-2 space-y-3">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Classified Disease Variant</span>
+              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Top Predicted Class</span>
               <h2 className="text-2xl sm:text-3xl font-black text-slate-100 gradient-text-emerald">
                 {result.predicted_disease}
               </h2>
 
               <div className="flex items-center gap-3 pt-1">
                 <Badge variant="success" size="md">
-                  Confidence: {result.confidence}%
+                  Model confidence score: {result.confidence}%
                 </Badge>
                 <Badge variant="neutral" size="md">
                   Level: {result.confidence_level}
@@ -106,23 +116,20 @@ export default function AnalysisResultPage() {
           </div>
         </Card>
 
-
-        {(result.shap_explainability || result.shap_explanation) && (
-          <SHAPAttributionViewer
-            shapData={result.shap_explainability || result.shap_explanation}
-            explanationText={typeof result.shap_explanation === 'string' ? result.shap_explanation : ''}
-          />
-        )}
+        <SHAPAttributionViewer
+          sequence={cleanedSeq}
+          prediction={result.predicted_disease}
+          model={result.model || selectedModel}
+          analysisId={result.analysis_id}
+        />
 
         {/* Genomic Evidence Verification */}
-        {result.evidence && (
-          <SupportingEvidenceSummary 
-            evidenceData={result.evidence} 
-            predictionResult={result}
-            blastData={result.blast}
-            sequence={cleanedSeq}
-          />
-        )}
+        <SupportingEvidenceSummary
+          evidenceData={result.evidence}
+          predictionResult={result}
+          blastData={result.blast}
+          sequence={cleanedSeq}
+        />
       </div>
     </PageLayout>
   );

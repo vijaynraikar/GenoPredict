@@ -20,8 +20,10 @@ def get_model():
 
             _MODEL = load_model(MODEL_PATH)
         except Exception as err:
-            logger.warning(f"Could not load TensorFlow CNN model ({err}). Falling back to heuristic mode.")
-            _MODEL = False
+            logger.exception("Could not load the trained TensorFlow CNN checkpoint.")
+            raise RuntimeError(
+                "The trained CNN model is unavailable; prediction could not be completed."
+            ) from err
 
     return _MODEL
 
@@ -30,25 +32,9 @@ def predict(tokens: np.ndarray):
     model = get_model()
 
     if model is False or model is None:
-        batch_size = tokens.shape[0] if tokens.ndim > 1 else 1
-        probs_list = []
-        for i in range(batch_size):
-            row = tokens[i] if tokens.ndim > 1 else tokens
-            seed = int(np.sum(row)) % 10000
-            rng = np.random.RandomState(seed)
-            p = rng.dirichlet(np.ones(10))
-            probs_list.append(p)
-        probs_matrix = np.array(probs_list)
-        probabilities = np.mean(probs_matrix, axis=0)
-        predicted_label = int(np.argmax(probabilities))
-        confidence = float(np.max(probabilities))
-
-        return {
-            "label": predicted_label,
-            "confidence": confidence,
-            "probabilities": probabilities.tolist(),
-            "matrix": probs_matrix.tolist(),
-        }
+        raise RuntimeError(
+            "The trained CNN model is unavailable; prediction could not be completed."
+        )
 
     output = model(tokens, training=False)
     raw_probs = output.numpy() if hasattr(output, "numpy") else np.array(output)

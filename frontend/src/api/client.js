@@ -7,14 +7,29 @@ const API_BASE_URL =
 const client = axios.create({
   baseURL: API_BASE_URL,
   timeout: 60000,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
   },
 });
 
+export function getAuthToken() {
+  return sessionStorage.getItem('genomeai_token') || localStorage.getItem('genomeai_token');
+}
+
+export function setAuthToken(token) {
+  if (token) {
+    sessionStorage.setItem('genomeai_token', token);
+    localStorage.setItem('genomeai_token', token);
+  } else {
+    sessionStorage.removeItem('genomeai_token');
+    localStorage.removeItem('genomeai_token');
+  }
+}
+
 client.interceptors.request.use((config) => {
-  const token = localStorage.getItem('genomeai_token');
+  const token = getAuthToken();
   if (token) {
     if (config.headers && typeof config.headers.set === 'function') {
       config.headers.set('Authorization', `Bearer ${token}`);
@@ -103,15 +118,28 @@ export async function predictSequence(sequence, { model = 'cnn', explain = false
   return data;
 }
 
-export async function predictSequenceExtended(sequence, { model = 'cnn' } = {}) {
+export async function predictSequenceExtended(sequence, { model = 'cnn', patientId, sampleId, fileName } = {}) {
   const cleanedSequence = String(sequence)
     .replace(/\s+/g, '')
     .toUpperCase();
 
+  const payload = { sequence: cleanedSequence };
+  if (patientId) payload.patient_id = patientId;
+  if (sampleId) payload.sample_id = sampleId;
+  if (fileName) payload.sequence_filename = fileName;
+
   const { data } = await client.post(`/predict/extended?model=${model}`, {
-    sequence: cleanedSequence,
+    ...payload,
   });
 
+  return data;
+}
+
+export async function fetchShapAttribution(sequence, { model = 'cnn', analysisId = '', signal } = {}) {
+  const cleanedSequence = String(sequence).replace(/\s+/g, '').toUpperCase();
+  const payload = { sequence: cleanedSequence, model };
+  if (analysisId) payload.analysis_id = analysisId;
+  const { data } = await client.post('/predict/explain', payload, { signal, timeout: 180000 });
   return data;
 }
 
@@ -131,13 +159,14 @@ export async function runBlastSearch(sequence) {
 // Report
 // ============================================================
 
-export async function downloadPredictionReport(sequence, { model = 'cnn', patientName = '' } = {}) {
+export async function downloadPredictionReport(sequence, { model = 'cnn', patientId = '', analysisId = '' } = {}) {
   const cleanedSequence = String(sequence)
     .replace(/\s+/g, '')
     .toUpperCase();
 
   const params = new URLSearchParams({ model });
-  if (patientName) params.set('patient_name', patientName);
+  if (patientId) params.set('patient_id', patientId);
+  if (analysisId) params.set('analysis_id', analysisId);
 
   const { data } = await client.post(
     `/predict/report?${params.toString()}`,
@@ -228,18 +257,23 @@ export async function fetchAdminStats() {
 // Auth & LIS Management API
 // ============================================================
 
-export async function loginUser(email, password) {
-  const { data } = await client.post('/auth/login', { email, password });
-  if (data.access_token) {
-    localStorage.setItem('genomeai_token', data.access_token);
+export async function loginUser(usernameOrEmail, password) {
+  const payload = {
+    username_or_email: usernameOrEmail,
+    email: usernameOrEmail,
+    password,
+  };
+  const { data } = await client.post('/auth/login', payload);
+  if (data?.access_token) {
+    setAuthToken(data.access_token);
   }
   return data;
 }
 
 export async function registerLaboratory(registerData) {
   const { data } = await client.post('/auth/register-lab', registerData);
-  if (data.access_token) {
-    localStorage.setItem('genomeai_token', data.access_token);
+  if (data?.access_token) {
+    setAuthToken(data.access_token);
   }
   return data;
 }
@@ -262,14 +296,26 @@ export async function fetchLabUsers() {
   return data;
 }
 
+export async function fetchLaboratoryUsers() {
+  return fetchLabUsers();
+}
+
 export async function createLabUser(userData) {
   const { data } = await client.post('/lis/users', userData);
   return data;
 }
 
+export async function createLaboratoryUser(userData) {
+  return createLabUser(userData);
+}
+
 export async function deleteLabUser(userId) {
   const { data } = await client.delete(`/lis/users/${userId}`);
   return data;
+}
+
+export async function removeLaboratoryUser(userId) {
+  return deleteLabUser(userId);
 }
 
 export async function fetchLabDetails() {
@@ -290,15 +336,22 @@ export async function sendChatMessage(message, {
   conversationHistory = [],
   analysisId = null,
   sampleId = null,
+  caseId = null,
   forceSearch = false,
 } = {}) {
-  const { data } = await client.post('/chat/query', {
-    message,
-    conversation_history: conversationHistory,
-    analysis_id: analysisId,
-    sample_id: sampleId,
-    force_search: forceSearch,
-  });
+  const { data } = await client.post(
+    '/chat/query',
+    {
+      message,
+      conversation_history: conversationHistory,
+      analysis_id: analysisId,
+      sample_id: sampleId,
+      case_id: caseId,
+      force_search: forceSearch,
+    },
+    // The backend may make two bounded Gemini model attempts (10s each).
+    { timeout: 30000 }
+  );
   return data;
 }
 
@@ -319,8 +372,9 @@ export async function uploadAndValidateVcf(file, { checkReference = true } = {})
   return data;
 }
 
-export async function fetchDemoVcf() {
-  const { data } = await client.get('/variants/demo');
+export async function fetchDemoVcf(filename = null) {
+  const url = filename ? `/variants/demo?filename=${encodeURIComponent(filename)}` : '/variants/demo';
+  const { data } = await client.get(url);
   return data;
 }
 
@@ -332,16 +386,188 @@ export async function annotateVariants(variants, { assembly = 'GRCh38' } = {}) {
   return data;
 }
 
-export function logoutUser() {
-  localStorage.removeItem('genomeai_token');
+export async function analyzeVariantCnn(variants) {
+  const { data } = await client.post('/variants/cnn-analyze', {
+    variants,
+  });
+  return data;
 }
 
-export function getAuthToken() {
-  return localStorage.getItem('genomeai_token');
+
+// ============================================================
+// Patient Database & Case Management APIs
+// ============================================================
+
+export async function fetchPatients({ page = 1, limit = 20, search = '', indication = '' } = {}) {
+  const params = new URLSearchParams();
+  if (page) params.set('page', String(page));
+  if (limit) params.set('limit', String(limit));
+  if (search) params.set('search', search);
+  if (indication) params.set('indication', indication);
+
+  const { data } = await client.get(`/patients?${params.toString()}`);
+  return data;
+}
+
+export async function fetchPatientById(patientId) {
+  const { data } = await client.get(`/patients/${encodeURIComponent(patientId)}`);
+  return data;
+}
+
+export async function fetchNextPatientIdPreview() {
+  const { data } = await client.get('/patients/next-id');
+  return data;
+}
+
+export async function createPatientRecord(patientData) {
+  const { data } = await client.post('/patients', patientData);
+  return data;
+}
+
+export async function fetchDatabaseInspection() {
+  const { data } = await client.get('/cases/inspection');
+  return data;
+}
+
+export async function saveVcfCase(caseData) {
+  const { data } = await client.post('/cases', caseData);
+  return data;
+}
+
+export async function fetchCases({ page = 1, limit = 20, patientId = null, status = null, search = '' } = {}) {
+  const params = new URLSearchParams();
+  if (page) params.set('page', String(page));
+  if (limit) params.set('limit', String(limit));
+  if (patientId) params.set('patient_id', patientId);
+  if (status) params.set('status', status);
+  if (search) params.set('search', search);
+
+  const { data } = await client.get(`/cases?${params.toString()}`);
+  return data;
+}
+
+export async function fetchCasesStats() {
+  const { data } = await client.get('/cases/stats');
+  return data;
+}
+
+export async function fetchDashboardOverview() {
+  try {
+    const { data } = await client.get('/cases/dashboard-overview');
+    if (data?.success) return data;
+  } catch {
+    // Fall back to endpoints available in older running backend instances.
+  }
+
+  const [casesResult, metricsResult, historyResult] = await Promise.allSettled([
+    fetchCasesStats(),
+    fetchModelMetrics(),
+    fetchHistory({ limit: 1, model: 'CNN' }),
+  ]);
+  const cases = casesResult.status === 'fulfilled' ? casesResult.value : null;
+  if (!cases?.success) return { success: false };
+
+  const classes = Array.isArray(cases.model_info?.classes)
+    ? cases.model_info.classes.map((entry) => {
+        const match = String(entry).match(/^\s*(\d+)\s*:\s*(.+)$/);
+        return match ? { index: Number(match[1]), name: match[2].trim() } : null;
+      }).filter(Boolean)
+    : [];
+  const metrics = metricsResult.status === 'fulfilled' && metricsResult.value?.available
+    ? { ...metricsResult.value, source: 'trained_models/model_metrics.json' }
+    : {};
+  const history = historyResult.status === 'fulfilled' && historyResult.value?.success
+    ? historyResult.value
+    : null;
+
+  return {
+    success: true,
+    class_mapping: classes,
+    model_metrics: metrics,
+    patient_records: Number.isFinite(Number(cases.total_patients)) ? Number(cases.total_patients) : null,
+    completed_cnn_predictions: history ? Number(history.total) : null,
+    recent_activity: Array.isArray(cases.recent_activity) ? cases.recent_activity : [],
+  };
+}
+
+export async function fetchCaseById(caseId) {
+  const { data } = await client.get(`/cases/${encodeURIComponent(caseId)}`);
+  return data;
+}
+
+export async function fetchCaseVcf(caseId) {
+  const response = await client.get(`/cases/${encodeURIComponent(caseId)}/vcf`, {
+    responseType: 'text',
+  });
+  return response.data;
+}
+
+export async function fetchActivityLogs({
+  page = 1,
+  limit = 20,
+  search = '',
+  actionType = '',
+  status = '',
+  patientId = '',
+  caseId = '',
+  userId = null,
+  startDate = '',
+  endDate = '',
+  includeSynthetic = false,
+  sourceType = '',
+  loginOnly = false,
+} = {}) {
+  const params = new URLSearchParams();
+  if (page) params.set('page', String(page));
+  if (limit) params.set('limit', String(limit));
+  if (search) params.set('search', search);
+  if (actionType) params.set('action_type', actionType);
+  if (status) params.set('status', status);
+  if (patientId) params.set('patient_id', patientId);
+  if (caseId) params.set('case_id', caseId);
+  if (userId) params.set('user_id', String(userId));
+  if (startDate) params.set('start_date', startDate);
+  if (endDate) params.set('end_date', endDate);
+  if (includeSynthetic) params.set('include_synthetic', 'true');
+  if (sourceType) params.set('source_type', sourceType);
+  if (loginOnly) params.set('login_only', 'true');
+
+  const { data } = await client.get(`/activity-logs?${params.toString()}`);
+  return data;
+}
+
+export async function fetchActivityFilters() {
+  const { data } = await client.get('/activity-logs/filters');
+  return data;
+}
+
+export async function recordClientActivity(payload) {
+  const { data } = await client.post('/activity-logs/record', payload);
+  return data;
+}
+
+export async function updatePatient(patientId, payload) {
+  const { data } = await client.put(`/patients/${encodeURIComponent(patientId)}`, payload);
+  return data;
+}
+
+export async function reviewCase(caseId, payload) {
+  const { data } = await client.patch(`/cases/${encodeURIComponent(caseId)}/review`, payload);
+  return data;
+}
+
+export async function logoutUser() {
+  try {
+    await client.post('/auth/logout');
+  } catch (err) {
+    // Ignore network or token expiration during logout
+  } finally {
+    setAuthToken(null);
+  }
 }
 
 export function isAuthenticated() {
-  return Boolean(localStorage.getItem('genomeai_token'));
+  return Boolean(getAuthToken());
 }
 
 export default client;

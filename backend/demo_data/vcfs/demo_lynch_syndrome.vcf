@@ -1,0 +1,21 @@
+##fileformat=VCFv4.2
+##fileDate=20261022
+##source=GenomeAISyntheticDemoPanel
+##reference=GRCh38.p14
+##synthetic=true
+##comment="Synthetic demonstration panel for Lynch syndrome mismatch repair deficiency panel. Coordinates verified against GRCh38."
+##INFO=<ID=DP,Number=1,Type=Integer,Description="Total Read Depth">
+##INFO=<ID=AF,Number=A,Type=Float,Description="Allele Frequency">
+##INFO=<ID=GENE,Number=1,Type=String,Description="Associated Gene Symbol">
+##INFO=<ID=CLNSIG,Number=1,Type=String,Description="ClinVar Clinical Significance">
+##FILTER=<ID=PASS,Description="All quality filters passed">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic Depths">
+##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Read Depth">
+##FORMAT=<ID=GQ,Number=1,Type=Integer,Description="Genotype Quality">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	PAT_2026_0003
+chr3	36993144	rs63750447	A	T	999	PASS	DP=160;AF=0.50;GENE=MLH1;CLNSIG=Pathogenic	GT:AD:DP:GQ	0/1:80,80:160:99
+chr2	47481744	rs63751288	G	A	980	PASS	DP=155;AF=0.49;GENE=MSH2;CLNSIG=Pathogenic	GT:AD:DP:GQ	0/1:78,77:155:99
+chr2	47702283	rs63750012	G	T	920	PASS	DP=140;AF=0.51;GENE=MSH6;CLNSIG=Likely_pathogenic	GT:AD:DP:GQ	0/1:69,71:140:99
+chr3	37008987	rs1799977	C	G	999	PASS	DP=190;AF=0.50;GENE=MLH1;CLNSIG=Benign	GT:AD:DP:GQ	0/1:95,95:190:99
+chr2	47705412	rs587780000	T	G	420	PASS	DP=108;AF=0.46;GENE=MSH6;CLNSIG=Uncertain_significance	GT:AD:DP:GQ	0/1:58,50:108:99

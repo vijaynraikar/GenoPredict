@@ -99,9 +99,9 @@ export default function LabUsersPage() {
         />
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-200">
+          <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-800 text-slate-400 uppercase tracking-wider text-[10px]">
+              <tr className="border-b border-[rgba(147,231,231,0.15)] text-[#A9C2C4] font-semibold uppercase tracking-wider text-[10px] bg-[#04151D]/60 backdrop-blur-xs">
                 <th className="py-3 px-4">User Name</th>
                 <th className="py-3 px-4">Email Address</th>
                 <th className="py-3 px-4">Assigned Role</th>
@@ -109,17 +109,17 @@ export default function LabUsersPage() {
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-[rgba(147,231,231,0.1)]">
               {users.length > 0 ? (
                 users.map((u) => (
-                  <tr key={u.id} className="hover:bg-slate-800/40 transition-colors">
-                    <td className="py-3.5 px-4 font-bold text-slate-100 flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-bold text-xs">
-                        <User className="w-3.5 h-3.5" />
+                  <tr key={u.id} className="hover:bg-[rgba(25,230,230,0.05)] transition-colors group">
+                    <td className="py-3.5 px-4 font-bold text-[#E7F4F4] flex items-center gap-2.5">
+                      <div className="w-7 h-7 rounded-full bg-[#04151D] text-[#19E6E6] border border-[#19E6E6]/30 flex items-center justify-center font-bold text-xs shadow-xs">
+                        <User className="w-3.5 h-3.5 text-[#19E6E6]" />
                       </div>
-                      {u.full_name}
+                      <span className="group-hover:text-white">{u.full_name}</span>
                     </td>
-                    <td className="py-3.5 px-4 text-slate-300 font-mono">{u.email}</td>
+                    <td className="py-3.5 px-4 text-[#A9C2C4] font-mono">{u.email}</td>
                     <td className="py-3.5 px-4">
                       <Badge variant="cyan" size="sm">
                         {u.role || 'Personnel'}
@@ -164,49 +164,49 @@ export default function LabUsersPage() {
       >
         <form onSubmit={handleCreateUser} className="space-y-4 text-xs">
           <div>
-            <label className="block text-slate-400 font-bold mb-1">Full Name</label>
+            <label className="block text-[#A9C2C4] font-bold mb-1">Full Name</label>
             <input
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="e.g. Dr. Alex Morgan"
-              className="w-full p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-slate-100 text-xs focus:outline-none focus:border-emerald-500/50"
+              className="w-full p-2.5 rounded-xl glass-input text-[#E7F4F4] placeholder-[#A9C2C4]/50 text-xs focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-slate-400 font-bold mb-1">Email Address</label>
+            <label className="block text-[#A9C2C4] font-bold mb-1">Email Address</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="alex.morgan@hospital.org"
-              className="w-full p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-slate-100 text-xs focus:outline-none focus:border-emerald-500/50"
+              className="w-full p-2.5 rounded-xl glass-input text-[#E7F4F4] placeholder-[#A9C2C4]/50 text-xs focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-slate-400 font-bold mb-1">Account Password</label>
+            <label className="block text-[#A9C2C4] font-bold mb-1">Account Password</label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-slate-100 text-xs focus:outline-none focus:border-emerald-500/50"
+              className="w-full p-2.5 rounded-xl glass-input text-[#E7F4F4] placeholder-[#A9C2C4]/50 text-xs focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-slate-400 font-bold mb-1">Assigned Role</label>
+            <label className="block text-[#A9C2C4] font-bold mb-1">Assigned Role</label>
             <select
               value={role}
               onChange={(e) => setRole(e.target.value)}
-              className="w-full p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-slate-100 text-xs focus:outline-none focus:border-emerald-500/50"
+              className="w-full p-2.5 rounded-xl glass-input text-[#E7F4F4] text-xs focus:outline-none cursor-pointer"
             >
-              <option value="Laboratory Technician">Laboratory Technician</option>
-              <option value="Senior Bioinformatician">Senior Bioinformatician</option>
-              <option value="Clinical Geneticist">Clinical Geneticist</option>
-              <option value="LIS Administrator">LIS Administrator</option>
+              <option value="Laboratory Technician" className="bg-[#092629] text-[#E7F4F4]">Laboratory Technician</option>
+              <option value="Senior Bioinformatician" className="bg-[#092629] text-[#E7F4F4]">Senior Bioinformatician</option>
+              <option value="Clinical Geneticist" className="bg-[#092629] text-[#E7F4F4]">Clinical Geneticist</option>
+              <option value="LIS Administrator" className="bg-[#092629] text-[#E7F4F4]">LIS Administrator</option>
             </select>
           </div>
 

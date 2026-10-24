@@ -23,7 +23,9 @@ DB_DIR.mkdir(parents=True, exist_ok=True)
 DEFAULT_POSTGRES_URL = "postgresql://postgres:postgres@localhost:5432/genomeai"
 DEFAULT_SQLITE_URL = f"sqlite:///{DB_DIR / 'genomeai_lis.db'}"
 
-DATABASE_URL = os.getenv("DATABASE_URL", DEFAULT_POSTGRES_URL)
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+if not DATABASE_URL:
+    DATABASE_URL = DEFAULT_SQLITE_URL
 
 # Normalize postgres:// scheme to postgresql:// for SQLAlchemy 1.4+ / 2.0 (common in Neon PostgreSQL URLs)
 if DATABASE_URL.startswith("postgres://"):

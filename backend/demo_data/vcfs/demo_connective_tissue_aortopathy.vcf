@@ -1,0 +1,18 @@
+##fileformat=VCFv4.2
+##fileDate=20261022
+##source=GenomeAISyntheticDemoPanel
+##reference=GRCh38.p14
+##synthetic=true
+##comment="Synthetic demonstration panel for Marfan Syndrome & Vascular Aortopathies. Alleles verified against GRCh38 human reference assembly. Demonstration dataset only."
+##INFO=<ID=DP,Number=1,Type=Integer,Description="Total Read Depth">
+##INFO=<ID=AF,Number=A,Type=Float,Description="Allele Frequency">
+##INFO=<ID=GENE,Number=1,Type=String,Description="Associated Gene Symbol">
+##INFO=<ID=CLNSIG,Number=1,Type=String,Description="ClinVar Clinical Significance">
+##FILTER=<ID=PASS,Description="All quality filters passed">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic Depths">
+##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Read Depth">
+##FORMAT=<ID=GQ,Number=1,Type=Integer,Description="Genotype Quality">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	DEMO_CONNECTIVE_SAMPLE
+chr15	48512300	rs137854460	A	G	999	PASS	DP=155;AF=0.50;GENE=FBN1;CLNSIG=Pathogenic	GT:AD:DP:GQ	0/1:78,77:155:99
+chr2	188981000	rs137854461	T	C	980	PASS	DP=142;AF=0.51;GENE=COL3A1;CLNSIG=Pathogenic	GT:AD:DP:GQ	0/1:70,72:142:99

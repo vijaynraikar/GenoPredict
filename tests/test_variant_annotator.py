@@ -549,6 +549,194 @@ class TestVariantAnnotator(unittest.IsolatedAsyncioTestCase):
         # Crucial: Transient failure must NOT be stored in cache
         self.assertEqual(len(self.cache._store), 0)
 
+    # -------------------------------------------------------------------------
+    # Phase 2.4 Regression Tests: Cache Reference Status & Prioritization Flow
+    # -------------------------------------------------------------------------
+    async def test_cached_match_cannot_override_current_unavailable(self):
+        """Verifies that a prior cached MATCH does not make a currently UNAVAILABLE variant appear reference-verified."""
+        from backend.services.variant_prioritization_service import VariantPrioritizationService
+
+        key = generate_variant_cache_key("17", 43044295, "T", "C", "GRCh38")
+        cached_payload = {
+            "variant_id": "chr17:43044295:T>C",
+            "assembly": "GRCh38",
+            "chrom": "17",
+            "pos": 43044295,
+            "ref": "T",
+            "alt": "C",
+            "id": "rs80357906",
+            "reference_status": "MATCH",
+            "annotation_status": "ANNOTATED",
+            "clinical_significance": "Pathogenic",
+            "clinical_significance_source": "NCBI ClinVar API",
+            "gene": {"symbol": "BRCA1", "name": "BRCA1 DNA repair associated", "source": "NCBI Gene API"},
+            "clinvar": {
+                "variation_id": "17667",
+                "accession": "RCV000017667",
+                "clinical_significance": "Pathogenic",
+                "review_status": "reviewed by expert panel",
+                "review_stars": 3,
+                "status": "RECORD_FOUND",
+            },
+            "consequence": {"molecular_consequence": "missense_variant"},
+            "sources": [
+                {"name": "NCBI ClinVar API", "status": "RECORD_FOUND", "retrieval_timestamp": "2026-01-01T00:00:00Z"},
+            ],
+            "conflicts": [],
+            "warnings": [],
+        }
+        self.cache.set(key, "variant_annotation", cached_payload)
+
+        # Current intake variant reports UNAVAILABLE reference genome
+        intake_var = {
+            "chrom": "17",
+            "pos": 43044295,
+            "ref": "T",
+            "alt": "C",
+            "id": "rs80357906",
+            "ref_genome_status": "UNAVAILABLE",
+            "qual": 99.0,
+            "filter": "PASS",
+        }
+
+        with patch("backend.services.variant_annotation_service.fetch_clinvar_evidence", new_callable=AsyncMock) as mock_cv:
+            res = await self.annotator.annotate_variant(intake_var)
+            mock_cv.assert_not_called()
+
+        # Cache hit occurred, but reference_status must reflect current intake (UNAVAILABLE)
+        self.assertEqual(res["reference_status"], "UNAVAILABLE")
+        self.assertEqual(res["sources"][0]["name"], "Evidence Cache")
+        self.assertEqual(res["sources"][0]["status"], "CACHE_HIT")
+        self.assertEqual(res["clinvar"]["variation_id"], "17667")
+
+        # Downstream prioritization flow: reference-dependent completeness must NOT be COMPLETE
+        prioritizer = VariantPrioritizationService()
+        prio = prioritizer.prioritize_variant(res)
+
+        self.assertEqual(prio["evidence_completeness"], "PARTIAL")
+        self.assertNotEqual(prio["evidence_completeness"], "COMPLETE")
+        self.assertTrue(
+            any("Reference genome concordance status is 'UNAVAILABLE'" in lim for lim in prio["limitations"]),
+            "Missing limitation explaining that reference concordance could not be validated."
+        )
+        # Clinical categorization remains Pathogenic triage, but completeness is withheld
+        self.assertEqual(prio["priority_category"], "REVIEW_HIGH")
+
+    async def test_cached_match_cannot_override_current_mismatch(self):
+        """Verifies that a current confirmed MISMATCH overrides cached MATCH and triggers Rule R5."""
+        from backend.services.variant_prioritization_service import VariantPrioritizationService
+
+        key = generate_variant_cache_key("17", 43044295, "T", "C", "GRCh38")
+        cached_payload = {
+            "variant_id": "chr17:43044295:T>C",
+            "assembly": "GRCh38",
+            "chrom": "17",
+            "pos": 43044295,
+            "ref": "T",
+            "alt": "C",
+            "id": "rs80357906",
+            "reference_status": "MATCH",
+            "annotation_status": "ANNOTATED",
+            "clinical_significance": "Pathogenic",
+            "gene": {"symbol": "BRCA1"},
+            "clinvar": {
+                "variation_id": "17667",
+                "clinical_significance": "Pathogenic",
+                "status": "RECORD_FOUND",
+            },
+            "sources": [{"name": "NCBI ClinVar API", "status": "RECORD_FOUND"}],
+            "conflicts": [],
+            "warnings": [],
+        }
+        self.cache.set(key, "variant_annotation", cached_payload)
+
+        # Current intake variant reports confirmed MISMATCH
+        intake_var = {
+            "chrom": "17",
+            "pos": 43044295,
+            "ref": "T",
+            "alt": "C",
+            "ref_genome_status": "MISMATCH",
+            "filter": "PASS",
+        }
+
+        with patch("backend.services.variant_annotation_service.fetch_clinvar_evidence", new_callable=AsyncMock) as mock_cv:
+            res = await self.annotator.annotate_variant(intake_var)
+            mock_cv.assert_not_called()
+
+        self.assertEqual(res["reference_status"], "MISMATCH")
+
+        # Downstream prioritization flow: Rule R5 MUST demote to REVIEW_UNCERTAIN
+        prioritizer = VariantPrioritizationService()
+        prio = prioritizer.prioritize_variant(res)
+
+        self.assertEqual(prio["priority_category"], "REVIEW_UNCERTAIN")
+        self.assertEqual(prio["priority_label"], "Uncertain Review Priority (Reference Genome Mismatch)")
+        self.assertEqual(prio["evidence_completeness"], "PARTIAL")
+        self.assertTrue(any("does not match reference genome assembly" in r for r in prio["priority_reasons"]))
+
+    async def test_cache_hit_preserves_clinvar_evidence_and_genuine_conflicts(self):
+        """Verifies that evidence-cache hit preserves ClinVar metadata, stars, accessions, and conflicts."""
+        from backend.services.variant_prioritization_service import VariantPrioritizationService
+
+        key = generate_variant_cache_key("11", 5227002, "A", "T", "GRCh38")
+        cached_payload = {
+            "variant_id": "chr11:5227002:A>T",
+            "assembly": "GRCh38",
+            "chrom": "11",
+            "pos": 5227002,
+            "ref": "A",
+            "alt": "T",
+            "id": "rs334",
+            "reference_status": "MATCH",
+            "annotation_status": "ANNOTATED",
+            "clinical_significance": "Pathogenic",
+            "gene": {"symbol": "HBB"},
+            "clinvar": {
+                "variation_id": "15299",
+                "accession": "RCV000015299",
+                "clinical_significance": "Pathogenic",
+                "review_stars": 3,
+                "review_status": "reviewed by expert panel",
+                "status": "RECORD_FOUND",
+            },
+            "conflicts": [
+                "ClinVar reports conflicting classifications of pathogenicity among submitters.",
+                "Discrepant assertions recorded across external submissions.",
+            ],
+            "sources": [
+                {"name": "NCBI ClinVar API", "status": "RECORD_FOUND", "retrieval_timestamp": "2026-01-01T00:00:00Z"},
+            ],
+            "warnings": [],
+        }
+        self.cache.set(key, "variant_annotation", cached_payload)
+
+        intake_var = {
+            "chrom": "11",
+            "pos": 5227002,
+            "ref": "A",
+            "alt": "T",
+            "ref_genome_status": "MATCH",
+        }
+
+        res = await self.annotator.annotate_variant(intake_var)
+
+        # Verification of preserved ClinVar evidence
+        self.assertEqual(res["clinvar"]["variation_id"], "15299")
+        self.assertEqual(res["clinvar"]["accession"], "RCV000015299")
+        self.assertEqual(res["clinvar"]["review_stars"], 3)
+        self.assertEqual(len(res["conflicts"]), 2)
+        self.assertEqual(res["sources"][0]["name"], "Evidence Cache")
+        self.assertEqual(res["sources"][0]["status"], "CACHE_HIT")
+
+        # Prioritization Rule R4: Genuine conflicts remain protected and cannot be bypassed
+        prioritizer = VariantPrioritizationService()
+        prio = prioritizer.prioritize_variant(res)
+
+        self.assertEqual(prio["priority_category"], "REVIEW_UNCERTAIN")
+        self.assertEqual(prio["evidence_completeness"], "CONFLICTING")
+        self.assertTrue(len(prio["conflicting_evidence"]) >= 2)
+
 
 if __name__ == "__main__":
     unittest.main()

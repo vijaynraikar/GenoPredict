@@ -20,30 +20,30 @@ export default function Button({
 
   const variantStyles = {
     primary:
-      'bg-emerald-600 hover:bg-emerald-500 text-white focus:ring-emerald-500 shadow-lg shadow-emerald-950/50 border border-emerald-500/30',
+      'bg-[#0E9F9A] hover:bg-[#19E6E6] hover:text-[#04151D] text-white font-bold shadow-[0_0_15px_rgba(25,230,230,0.25)] border border-[#19E6E6]/40 focus:ring-[#19E6E6]',
     gradient:
-      'bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-bold shadow-lg shadow-emerald-500/25 border border-emerald-400/40',
+      'bg-gradient-to-r from-[#19E6E6] via-[#0E9F9A] to-[#0891b2] text-[#04151D] font-bold shadow-[0_0_20px_rgba(25,230,230,0.35)] hover:brightness-110 border border-[#19E6E6]/50',
     cyan:
-      'bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold shadow-lg shadow-cyan-500/25 border border-cyan-400/30',
+      'bg-gradient-to-r from-[#19E6E6] to-[#0E9F9A] text-[#04151D] font-bold shadow-[0_0_20px_rgba(25,230,230,0.35)] hover:brightness-110 border border-[#19E6E6]/50',
     secondary:
-      'bg-slate-800/90 hover:bg-slate-700/90 text-slate-100 focus:ring-slate-500 border border-slate-700/80 backdrop-blur-md',
+      'bg-[rgba(22,65,67,0.6)] hover:bg-[rgba(22,65,67,0.85)] text-[#E7F4F4] hover:text-white border border-[rgba(147,231,231,0.24)] hover:border-[#19E6E6]/50 shadow-md backdrop-blur-md',
     outline:
-      'bg-transparent hover:bg-emerald-500/10 text-emerald-400 border border-emerald-500/40 focus:ring-emerald-500',
+      'bg-transparent hover:bg-[rgba(25,230,230,0.12)] text-[#19E6E6] border border-[#19E6E6]/40 hover:border-[#19E6E6]',
     danger:
-      'bg-rose-600 hover:bg-rose-500 text-white focus:ring-rose-500 shadow-lg shadow-rose-950/50 border border-rose-500/30',
+      'bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-500/40 shadow-[0_0_12px_rgba(244,63,94,0.2)]',
     ghost:
-      'bg-transparent hover:bg-slate-800/60 text-slate-300 focus:ring-slate-500',
+      'bg-transparent hover:bg-[rgba(25,230,230,0.08)] text-[#A9C2C4] hover:text-[#E7F4F4]',
   };
 
   const sizeStyles = {
     sm: 'px-3 py-1.5 text-xs gap-1.5',
-    md: 'px-4 py-2.5 text-xs font-bold gap-2',
-    lg: 'px-6 py-3.5 text-sm font-bold gap-2.5',
+    md: 'px-4 py-2 text-xs font-semibold gap-2',
+    lg: 'px-5 py-2.5 text-sm font-semibold gap-2.5',
   };
 
   return (
     <motion.button
-      whileHover={!isDisabled && !isLoading ? { scale: 1.02, y: -1 } : {}}
+      whileHover={!isDisabled && !isLoading ? { scale: 1.01, y: -1 } : {}}
       whileTap={!isDisabled && !isLoading ? { scale: 0.98 } : {}}
       type={type}
       onClick={onClick}

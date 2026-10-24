@@ -8,7 +8,10 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 try:
+    from backend.api.activity_routes import router as activity_router
+    from backend.api.case_routes import router as case_router
     from backend.api.chat_routes import router as chat_router
+    from backend.api.patient_routes import router as patient_router
     from backend.api.routes import router
     from backend.api.variant_routes import router as variant_router
     from backend.database.connection import SessionLocal, init_db
@@ -20,11 +23,17 @@ except ImportError:
         from database.crud import seed_initial_data
         from services.model_loader import preload_models
 
+        from .api.activity_routes import router as activity_router
+        from .api.case_routes import router as case_router
         from .api.chat_routes import router as chat_router
+        from .api.patient_routes import router as patient_router
         from .api.routes import router
         from .api.variant_routes import router as variant_router
     except ImportError:
+        from api.activity_routes import router as activity_router
+        from api.case_routes import router as case_router
         from api.chat_routes import router as chat_router
+        from api.patient_routes import router as patient_router
         from api.routes import router
         from api.variant_routes import router as variant_router
         from database.connection import SessionLocal, init_db
@@ -91,6 +100,9 @@ def health_check():
 app.include_router(router, prefix="/api")
 app.include_router(chat_router, prefix="/api")
 app.include_router(variant_router, prefix="/api")
+app.include_router(patient_router, prefix="/api")
+app.include_router(case_router, prefix="/api")
+app.include_router(activity_router, prefix="/api")
 
 # Serve React static assets if frontend dist directory exists
 if FRONTEND_DIST_DIR.exists():

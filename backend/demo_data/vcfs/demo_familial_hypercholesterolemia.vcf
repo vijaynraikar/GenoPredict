@@ -1,0 +1,21 @@
+##fileformat=VCFv4.2
+##fileDate=20261022
+##source=GenomeAISyntheticDemoPanel
+##reference=GRCh38.p14
+##synthetic=true
+##comment="Synthetic demonstration panel for familial hypercholesterolemia genetic assessment. Coordinates verified against GRCh38."
+##INFO=<ID=DP,Number=1,Type=Integer,Description="Total Read Depth">
+##INFO=<ID=AF,Number=A,Type=Float,Description="Allele Frequency">
+##INFO=<ID=GENE,Number=1,Type=String,Description="Associated Gene Symbol">
+##INFO=<ID=CLNSIG,Number=1,Type=String,Description="ClinVar Clinical Significance">
+##FILTER=<ID=PASS,Description="All quality filters passed">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic Depths">
+##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Read Depth">
+##FORMAT=<ID=GQ,Number=1,Type=Integer,Description="Genotype Quality">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	PAT_2026_0002
+chr19	11100236	rs121908028	C	T	999	PASS	DP=180;AF=0.50;GENE=LDLR;CLNSIG=Pathogenic	GT:AD:DP:GQ	0/1:90,90:180:99
+chr2	21002407	rs5742904	C	T	950	PASS	DP=165;AF=0.49;GENE=APOB;CLNSIG=Pathogenic	GT:AD:DP:GQ	0/1:84,81:165:99
+chr1	55039974	rs28362286	G	A	890	PASS	DP=140;AF=0.52;GENE=PCSK9;CLNSIG=Pathogenic	GT:AD:DP:GQ	0/1:67,73:140:99
+chr19	11105420	rs688	G	T	999	PASS	DP=210;AF=0.50;GENE=LDLR;CLNSIG=Benign	GT:AD:DP:GQ	0/1:105,105:210:99
+chr19	11112833	rs879254888	A	G	380	PASS	DP=102;AF=0.46;GENE=LDLR;CLNSIG=Uncertain_significance	GT:AD:DP:GQ	0/1:55,47:102:99

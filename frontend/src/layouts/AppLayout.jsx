@@ -1,76 +1,64 @@
-import React, { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
-import Footer from '../components/Footer';
+import ChatWidget from '../components/Chat/ChatWidget';
 
-export default function AppLayout({ title, subtitle, action, children, showSidebar = true }) {
-  const location = useLocation();
-  const [collapsed, setCollapsed] = useState(false);
+export default function AppLayout({ children, showSidebar = true }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Close mobile drawer on route change
-  useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [location.pathname]);
-
   return (
-    <div className="min-h-screen bg-[#030712] text-slate-100 flex flex-col relative selection:bg-emerald-500/30 selection:text-emerald-200">
-      {/* Ambient Radial Gradient Mesh Background */}
-      <div className="fixed inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(16,185,129,0.12),rgba(3,7,18,0))] pointer-events-none z-0" />
-      <div className="fixed top-1/4 left-1/6 w-[36rem] h-[36rem] bg-emerald-500/10 rounded-full blur-[140px] pointer-events-none animate-float-slow z-0" />
-      <div className="fixed bottom-1/4 right-1/6 w-[36rem] h-[36rem] bg-cyan-500/10 rounded-full blur-[140px] pointer-events-none animate-float-reverse z-0" />
-
-      {/* Top Navbar Header - h-16 (64px) */}
-      <Navbar
-        mobileMenuOpen={mobileMenuOpen}
-        onToggleMobileMenu={() => setMobileMenuOpen(!mobileMenuOpen)}
-      />
-
-      {/* Main Structural Body (Sidebar + Content Column) */}
-      <div className="flex-1 flex w-full relative z-10">
-        {/* Desktop / Tablet Sidebar */}
-        {showSidebar && (
-          <Sidebar
-            collapsed={collapsed}
-            onToggleCollapse={() => setCollapsed(!collapsed)}
-            mobileOpen={mobileMenuOpen}
-            onCloseMobile={() => setMobileMenuOpen(false)}
-          />
-        )}
-
-        {/* Content Container (Takes remaining flex width cleanly without margins or hardcoded offsets) */}
-        <div className="flex-1 min-w-0 flex flex-col justify-between">
-          <main className="p-4 sm:p-6 lg:p-8 space-y-6">
-            <div className="max-w-7xl mx-auto space-y-6">
-              {/* Page Title & Action Bar */}
-              {(title || subtitle || action) && (
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
-                  <div>
-                    {title && (
-                      <h1 className="text-2xl sm:text-3xl font-black tracking-tight flex items-center gap-2">
-                        <span className="gradient-text-emerald">{title}</span>
-                      </h1>
-                    )}
-                    {subtitle && (
-                      <p className="text-xs sm:text-sm text-slate-400 mt-1 font-medium leading-relaxed">{subtitle}</p>
-                    )}
-                  </div>
-                  {action && <div>{action}</div>}
-                </div>
-              )}
-
-              <div className="page-content">
-                {children}
-              </div>
-            </div>
-          </main>
-
-          {/* Footer Component */}
-          <Footer />
-        </div>
+    <div className="h-screen h-dvh min-h-0 bg-[#071D20] flex flex-row font-sans text-[#E7F4F4] relative overflow-hidden selection:bg-[#19E6E6]/30 selection:text-[#19E6E6]">
+      {/* Ambient Background Lighting & Molecular DNA Graphic (Glass Lab Biotechnology Aesthetic) */}
+      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        {/* Soft Radial Ambient Lighting Orbs */}
+        <div className="absolute -top-20 left-1/4 w-[48rem] h-[36rem] bg-[#0E9F9A]/[0.16] rounded-full blur-[140px] animate-ambient-pulse" />
+        <div className="absolute bottom-10 right-10 w-[40rem] h-[32rem] bg-[#19E6E6]/[0.12] rounded-full blur-[150px] animate-ambient-float" />
+        <div className="absolute top-1/2 -left-20 w-[30rem] h-[30rem] bg-[#09373B]/[0.35] rounded-full blur-[130px]" />
+        
+        {/* DNA-Inspired Subtle Grid & Molecular Wave Overlay */}
+        <svg
+          className="absolute inset-0 w-full h-full opacity-[0.035] pointer-events-none"
+          xmlns="http://www.w3.org/2000/svg"
+          width="100%"
+          height="100%"
+        >
+          <defs>
+            <pattern id="dnaGrid" width="48" height="48" patternUnits="userSpaceOnUse">
+              <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#19E6E6" strokeWidth="0.75" />
+              <circle cx="24" cy="24" r="1" fill="#19E6E6" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#dnaGrid)" />
+        </svg>
       </div>
+
+      {/* Glass Sidebar */}
+      {showSidebar && (
+        <Sidebar
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
+        />
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex-1 min-w-0 flex flex-col h-full min-h-0 overflow-hidden relative z-10">
+        {/* Translucent Glass Top Navigation */}
+        <Navbar onToggleMobileMenu={() => setMobileMenuOpen(!mobileMenuOpen)} />
+
+        {/* Page Content Body with Gentle Entrance Animation */}
+        <motion.main
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+          className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain p-4 sm:p-6 lg:p-7 pb-28 sm:pb-32 max-w-[1480px] w-full mx-auto"
+        >
+          {children}
+        </motion.main>
+      </div>
+
+      {/* Floating assistant remains available independently of the removed page. */}
+      <ChatWidget />
     </div>
   );
 }

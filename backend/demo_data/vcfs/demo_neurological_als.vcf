@@ -1,0 +1,19 @@
+##fileformat=VCFv4.2
+##fileDate=20261022
+##source=GenomeAISyntheticDemoPanel
+##reference=GRCh38.p14
+##synthetic=true
+##comment="Synthetic demonstration panel for Amyotrophic Lateral Sclerosis (ALS) and Frontotemporal Dementia (FTD) evaluation. All alleles verified against GRCh38 human reference assembly. Demonstration dataset only."
+##INFO=<ID=DP,Number=1,Type=Integer,Description="Total Read Depth">
+##INFO=<ID=AF,Number=A,Type=Float,Description="Allele Frequency">
+##INFO=<ID=GENE,Number=1,Type=String,Description="Associated Gene Symbol">
+##INFO=<ID=CLNSIG,Number=1,Type=String,Description="ClinVar Clinical Significance">
+##FILTER=<ID=PASS,Description="All quality filters passed">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic Depths">
+##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Read Depth">
+##FORMAT=<ID=GQ,Number=1,Type=Integer,Description="Genotype Quality">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	PAT_2026_0008
+chr21	31659700	rs121912443	A	G	999	PASS	DP=160;AF=0.50;GENE=SOD1;CLNSIG=Pathogenic	GT:AD:DP:GQ	0/1:80,80:160:99
+chr21	31660000	rs121912444	C	T	920	PASS	DP=142;AF=0.48;GENE=SOD1;CLNSIG=Likely_pathogenic	GT:AD:DP:GQ	0/1:74,68:142:99
+chr12	40310434	rs34637584	C	T	999	PASS	DP=175;AF=0.51;GENE=LRRK2;CLNSIG=Pathogenic	GT:AD:DP:GQ	0/1:86,89:175:99

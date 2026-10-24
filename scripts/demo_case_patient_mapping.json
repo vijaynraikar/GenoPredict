@@ -1,0 +1,39 @@
+{
+  "timestamp": "2026-10-22 19:16:12",
+  "total_cases_mapped": 4,
+  "total_distinct_demo_patients": 200,
+  "mapping": [
+    {
+      "case_id": "CASE-2026-0001",
+      "old_patient_id": "PAT-2026-0001",
+      "new_patient_id": "PAT-2026-0001",
+      "patient_name": "Eleanor Vance",
+      "clinical_indication": "Hereditary Breast and Ovarian Cancer (HBOC) panel evaluation",
+      "vcf_filename": "demo_hereditary_cancer.vcf"
+    },
+    {
+      "case_id": "CASE-2026-0002",
+      "old_patient_id": "PAT-2026-0002",
+      "new_patient_id": "PAT-2026-0002",
+      "patient_name": "Marcus Thorne",
+      "clinical_indication": "Familial Hypercholesterolemia (FH) cascade screening",
+      "vcf_filename": "demo_familial_hypercholesterolemia.vcf"
+    },
+    {
+      "case_id": "CASE-2026-0162",
+      "old_patient_id": "PAT-2026-0001",
+      "new_patient_id": "PAT-2026-0001",
+      "patient_name": "Eleanor Vance",
+      "clinical_indication": "Hereditary Breast and Ovarian Cancer (HBOC) panel evaluation",
+      "vcf_filename": "demo_hereditary_cancer.vcf"
+    },
+    {
+      "case_id": "CASE-2026-0169",
+      "old_patient_id": "PAT-2026-0001",
+      "new_patient_id": "PAT-2026-0001",
+      "patient_name": "Eleanor Vance",
+      "clinical_indication": "Hereditary Breast and Ovarian Cancer (HBOC) panel evaluation",
+      "vcf_filename": "demo_hereditary_cancer.vcf"
+    }
+  ]
+}

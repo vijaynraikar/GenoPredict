@@ -30,7 +30,7 @@ export default function Modal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-slate-950/80 backdrop-blur-md"
+            className="fixed inset-0 bg-[#04151D]/80 backdrop-blur-md"
           />
 
           {/* Modal Container */}
@@ -38,19 +38,19 @@ export default function Modal({
             initial={{ opacity: 0, scale: 0.95, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-            className={`relative w-full ${maxWidth} rounded-2xl border border-slate-800/80 bg-slate-900/95 backdrop-blur-2xl shadow-2xl p-6 overflow-hidden max-h-[90vh] flex flex-col z-10`}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            className={`relative w-full ${maxWidth} rounded-2xl border border-[rgba(147,231,231,0.32)] glass-panel-elevated shadow-2xl p-6 overflow-hidden max-h-[90vh] flex flex-col z-10 text-[#E7F4F4]`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800 shrink-0">
+            <div className="flex items-center justify-between pb-4 border-b border-[rgba(147,231,231,0.18)] shrink-0">
               <div>
-                {title && <h2 className="text-lg font-bold text-slate-100">{title}</h2>}
-                {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
+                {title && <h2 className="text-lg font-bold text-[#E7F4F4] flex items-center gap-2">{title}</h2>}
+                {subtitle && <p className="text-xs text-[#A9C2C4] mt-0.5">{subtitle}</p>}
               </div>
               <button
                 onClick={onClose}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition-colors"
+                className="p-1.5 rounded-xl text-[#A9C2C4] hover:text-[#19E6E6] hover:bg-[rgba(25,230,230,0.12)] transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>

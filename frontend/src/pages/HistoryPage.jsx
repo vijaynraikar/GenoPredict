@@ -118,10 +118,10 @@ export default function HistoryPage() {
   const handleDownloadReport = async (item) => {
     try {
       const modelToUse = item.model ? String(item.model).toLowerCase() : 'cnn';
-      const seqToUse = item.sequence || "A".repeat(50) + "T".repeat(50) + "G".repeat(50) + "C".repeat(50) + "A";
+      const seqToUse = item.sequence || '';
       const blob = await downloadPredictionReport(seqToUse, {
         model: modelToUse,
-        patientName: `Sample ID: SAM-${item.id}`,
+        patientId: item.patient_id || '',
       });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');

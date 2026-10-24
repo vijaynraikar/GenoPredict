@@ -510,7 +510,8 @@ class TestVariantAnnotationAPI(unittest.TestCase):
         async def mock_timeout(*args, **kwargs):
             raise asyncio.TimeoutError("ClinVar query timed out after 5.0s.")
 
-        with patch("backend.services.variant_annotation_service.fetch_clinvar_evidence", side_effect=mock_timeout), \
+        with patch("backend.cache.evidence_cache.EvidenceCache.get", return_value=None), \
+             patch("backend.services.variant_annotation_service.fetch_clinvar_evidence", side_effect=mock_timeout), \
              patch("backend.services.variant_annotation_service.fetch_ncbi_gene_evidence", new_callable=AsyncMock) as m_g:
             m_g.return_value = None
 
@@ -766,6 +767,120 @@ class TestVariantAnnotationAPI(unittest.TestCase):
         self.assertEqual(prio["evidence_completeness"], "COMPLETE")
         self.assertTrue(len(prio["supporting_evidence"]) > 0)
         self.assertEqual(prio["rule_version"], "2.2.0")
+
+    # -------------------------------------------------------------------------
+    # Phase 2.4 Regression Tests: Batch Evaluation Counts & Cache Reference Concordance
+    # -------------------------------------------------------------------------
+    def test_batch_annotation_counts_all_evaluated_records_with_breakdown(self):
+        """Verifies that an eight-record dataset reports 8 evaluated variants with 3 complete and 5 partial."""
+        # 8 variant inputs: 3 will resolve complete (with ClinVar + Gene), 5 partial
+        variants = [
+            # 3 Complete variants
+            {"variant_id": f"COMPLETE_{i+1}", "chrom": "17", "pos": 43044295 + i * 10, "ref": "T", "alt": "C", "id": f"rs_c_{i}", "reference_status": "MATCH", "filter": "PASS", "info": {"GENE": f"GENE_C_{i}"}}
+            for i in range(3)
+        ] + [
+            # 5 Partial variants (e.g. only Gene tag, ClinVar not found)
+            {"variant_id": f"PARTIAL_{j+1}", "chrom": "13", "pos": 32906729 + j * 10, "ref": "A", "alt": "G", "id": f"rs_p_{j}", "reference_status": "MATCH", "filter": "PASS", "info": {"GENE": f"GENE_P_{j}"}}
+            for j in range(5)
+        ]
+
+        async def mock_clinvar_selective(*, rsid=None, variation_id=None, gene_symbol=None, **kwargs):
+            if rsid and "c" in str(rsid):
+                return {
+                    "clinvar_id": "17667",
+                    "title": "NM_007294.4(BRCA1):c.5266T>C",
+                    "clinical_significance": "Pathogenic",
+                    "review_status": "criteria provided",
+                    "molecular_consequence": "missense",
+                    "ref": "T",
+                    "alt": "C",
+                    "verified": True,
+                }
+            return None
+
+        async def mock_gene_selective(gene_symbol=None, **kwargs):
+            return {"gene_name": gene_symbol, "ncbi_gene_id": "100", "verified": True}
+
+        with patch("backend.cache.evidence_cache.EvidenceCache.get", return_value=None), \
+             patch("backend.services.variant_annotation_service.fetch_clinvar_evidence", side_effect=mock_clinvar_selective), \
+             patch("backend.services.variant_annotation_service.fetch_ncbi_gene_evidence", side_effect=mock_gene_selective):
+
+            response = self.client.post(
+                "/api/variants/annotate",
+                json={"assembly": "GRCh38", "variants": variants},
+                headers=self.headers_lab_a,
+            )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+
+        # Crucial: Evaluated variant count must be 8 (total results), NOT merely the 3 complete
+        self.assertEqual(len(data["results"]), 8)
+        self.assertEqual(data["total_variants"], 8)
+        self.assertEqual(data["annotated_count"], 3)
+        self.assertEqual(data["partial_count"], 5)
+        self.assertEqual(data["unannotated_count"], 0)
+
+    def test_api_intake_unavailable_reference_not_overridden_by_cache(self):
+        """Verifies that when evidence cache holds MATCH, a current UNAVAILABLE intake status is retained end-to-end."""
+        key = "chr17:43044295:t>c:grch38"
+        cached_entry = {
+            "variant_id": "chr17:43044295:T>C",
+            "assembly": "GRCh38",
+            "chrom": "17",
+            "pos": 43044295,
+            "ref": "T",
+            "alt": "C",
+            "reference_status": "MATCH",
+            "annotation_status": "ANNOTATED",
+            "clinical_significance": "Pathogenic",
+            "gene": {"symbol": "BRCA1", "name": "BRCA1 DNA repair associated"},
+            "clinvar": {
+                "variation_id": "17667",
+                "accession": "RCV000017667",
+                "clinical_significance": "Pathogenic",
+                "review_stars": 3,
+                "review_status": "reviewed by expert panel",
+                "status": "RECORD_FOUND",
+            },
+            "sources": [{"name": "NCBI ClinVar API", "status": "RECORD_FOUND"}],
+            "conflicts": [],
+            "warnings": [],
+        }
+
+        payload = {
+            "assembly": "GRCh38",
+            "variants": [
+                {
+                    "variant_id": "VAR-UNAVAIL-01",
+                    "chrom": "17",
+                    "pos": 43044295,
+                    "ref": "T",
+                    "alt": "C",
+                    "id": "rs80357906",
+                    "reference_status": "UNAVAILABLE",
+                    "filter": "PASS",
+                }
+            ]
+        }
+
+        with patch("backend.cache.evidence_cache.EvidenceCache.get", return_value=cached_entry):
+            response = self.client.post("/api/variants/annotate", json=payload, headers=self.headers_lab_a)
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        item = data["results"][0]
+
+        # Top-level and annotation reference status must be UNAVAILABLE, not cached MATCH
+        self.assertEqual(item["reference_status"], "UNAVAILABLE")
+        self.assertEqual(item["annotation"]["reference_status"], "UNAVAILABLE")
+
+        # Prioritization must withhold COMPLETE completeness and record limitation
+        self.assertEqual(item["evidence_completeness"], "PARTIAL")
+        self.assertEqual(item["prioritization"]["evidence_completeness"], "PARTIAL")
+        self.assertTrue(
+            any("Reference genome concordance status is 'UNAVAILABLE'" in lim for lim in item["limitations"])
+        )
 
 
 if __name__ == "__main__":

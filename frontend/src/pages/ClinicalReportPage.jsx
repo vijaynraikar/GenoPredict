@@ -10,14 +10,11 @@ import Badge from '../components/common/Badge';
 import { useToast } from '../context/ToastContext';
 import { downloadPredictionReport } from '../api/client';
 
-const SAMPLE_201_SEQUENCE =
-  'A'.repeat(50) + 'T'.repeat(50) + 'G'.repeat(50) + 'C'.repeat(50) + 'A';
-
 export default function ClinicalReportPage() {
   const { showSuccess, showError } = useToast();
-  const [sampleId, setSampleId] = useState('SAM-982104');
-  const [patientName, setPatientName] = useState('Jane Doe (Ref: PAT-884)');
-  const [sequence, setSequence] = useState(SAMPLE_201_SEQUENCE);
+  const [sampleId, setSampleId] = useState('');
+  const [patientName, setPatientName] = useState('');
+  const [sequence, setSequence] = useState('');
   const [loading, setLoading] = useState(false);
 
   const cleanSeq = String(sequence || '').replace(/\s+/g, '').toUpperCase();
@@ -33,7 +30,6 @@ export default function ClinicalReportPage() {
     try {
       const blob = await downloadPredictionReport(cleanSeq, {
         model: 'cnn',
-        patientName: patientName || `Sample: ${sampleId}`,
       });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');

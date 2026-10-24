@@ -17,7 +17,7 @@ import logging
 import os
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
 from backend.database.connection import get_db
@@ -29,6 +29,11 @@ from backend.preprocessing.vcf_parser import (
     VCFRecordLimitExceeded,
     VCFSizeLimitExceeded,
     get_vcf_parser,
+)
+from backend.services.activity_logger import ActionType, log_activity
+from backend.services.cnn_variant_service import (
+    EXPLORATORY_DISCLAIMER,
+    get_cnn_variant_analyzer,
 )
 from backend.services.variant_annotation_service import get_variant_annotator
 from backend.services.variant_prioritization_service import get_variant_prioritizer
@@ -439,10 +444,32 @@ async def validate_vcf_file(
         buffer.seek(0)
 
         if file_size == 0:
+            log_activity(
+                action_type=ActionType.FILE_VALIDATION_FAILED,
+                status="FAILURE",
+                user_id=user_ctx.get("user_id"),
+                lab_id=user_ctx.get("lab_id"),
+                actor_email=user_ctx.get("email"),
+                actor_name=user_ctx.get("full_name"),
+                entity_type="VCF_FILE",
+                error_category="EMPTY_FILE",
+                metadata={"filename": filename},
+            )
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={"message": "Uploaded VCF file is completely empty (0 bytes).", "code": "EMPTY_FILE"},
             )
+
+        log_activity(
+            action_type=ActionType.VCF_UPLOAD_SUCCESS,
+            status="SUCCESS",
+            user_id=user_ctx.get("user_id"),
+            lab_id=user_ctx.get("lab_id"),
+            actor_email=user_ctx.get("email"),
+            actor_name=user_ctx.get("full_name"),
+            entity_type="VCF_FILE",
+            metadata={"filename": filename, "file_size_bytes": file_size},
+        )
 
         # 7. Parse & Validate VCF (Streamed exclusively in memory)
         parser = get_vcf_parser()
@@ -450,6 +477,44 @@ async def validate_vcf_file(
             buffer,
             filename=filename,
             check_reference=check_reference,
+        )
+
+        log_activity(
+            action_type=ActionType.FILE_VALIDATION_SUCCESS,
+            status="SUCCESS",
+            user_id=user_ctx.get("user_id"),
+            lab_id=user_ctx.get("lab_id"),
+            actor_email=user_ctx.get("email"),
+            actor_name=user_ctx.get("full_name"),
+            entity_type="VCF_FILE",
+            metadata={
+                "filename": result.filename,
+                "file_format": result.file_format,
+                "total_records": result.total_records,
+                "valid_records_count": result.valid_records_count,
+                "snv_count": result.snv_count,
+                "indel_count": result.indel_count,
+            },
+        )
+
+        # 11. Run Exploratory 1D-CNN Sequence-Context Analysis on Parsed Variants
+        try:
+            cnn_analyzer = get_cnn_variant_analyzer()
+            cnn_batch_results = cnn_analyzer.analyze_batch(result.records)
+            for rec, c_res in zip(result.records, cnn_batch_results):
+                rec["cnn_analysis"] = c_res
+        except Exception as cnn_err:
+            logger.warning("Exploratory CNN analysis batch failed: %s", cnn_err)
+            for rec in result.records:
+                rec["cnn_analysis"] = {
+                    "status": "INFERENCE_FAILED",
+                    "error": str(cnn_err),
+                    "is_eligible": False,
+                    "disclaimer": EXPLORATORY_DISCLAIMER,
+                }
+
+        eligible_cnn_count = sum(
+            1 for r in result.records if r.get("cnn_analysis", {}).get("is_eligible")
         )
 
         return {
@@ -466,6 +531,12 @@ async def validate_vcf_file(
             "metadata_headers": result.metadata_headers[:30],  # Return first 30 headers for summary
             "total_metadata_headers": len(result.metadata_headers),
             "records": result.records,
+            "cnn_analysis_summary": {
+                "total_records": len(result.records),
+                "evaluated_records": eligible_cnn_count,
+                "model_name": "GenomeAI_Optimized_SE_ResCNN",
+                "disclaimer": EXPLORATORY_DISCLAIMER,
+            },
             "errors": result.errors,
             "warnings": result.warnings,
             "reference_genome_available": result.reference_genome_available,
@@ -478,26 +549,81 @@ async def validate_vcf_file(
     except HTTPException:
         raise
     except VCFRecordLimitExceeded as rec_err:
+        log_activity(
+            action_type=ActionType.FILE_VALIDATION_FAILED,
+            status="FAILURE",
+            user_id=user_ctx.get("user_id"),
+            lab_id=user_ctx.get("lab_id"),
+            actor_email=user_ctx.get("email"),
+            actor_name=user_ctx.get("full_name"),
+            entity_type="VCF_FILE",
+            error_category="RECORD_LIMIT_EXCEEDED",
+            metadata={"filename": filename, "error": str(rec_err)},
+        )
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"message": str(rec_err), "code": "RECORD_LIMIT_EXCEEDED", "max_records": MAX_VARIANT_RECORDS},
         )
     except VCFSizeLimitExceeded as sz_err:
+        log_activity(
+            action_type=ActionType.VCF_UPLOAD_FAILED,
+            status="FAILURE",
+            user_id=user_ctx.get("user_id"),
+            lab_id=user_ctx.get("lab_id"),
+            actor_email=user_ctx.get("email"),
+            actor_name=user_ctx.get("full_name"),
+            entity_type="VCF_FILE",
+            error_category="FILE_TOO_LARGE",
+            metadata={"filename": filename, "error": str(sz_err)},
+        )
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
             detail={"message": str(sz_err), "code": "FILE_TOO_LARGE"},
         )
     except VCFFormatError as fmt_err:
+        log_activity(
+            action_type=ActionType.FILE_VALIDATION_FAILED,
+            status="FAILURE",
+            user_id=user_ctx.get("user_id"),
+            lab_id=user_ctx.get("lab_id"),
+            actor_email=user_ctx.get("email"),
+            actor_name=user_ctx.get("full_name"),
+            entity_type="VCF_FILE",
+            error_category="MALFORMED_VCF",
+            metadata={"filename": filename, "error": str(fmt_err)},
+        )
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"message": str(fmt_err), "code": "MALFORMED_VCF"},
         )
     except ValueError as val_err:
+        log_activity(
+            action_type=ActionType.FILE_VALIDATION_FAILED,
+            status="FAILURE",
+            user_id=user_ctx.get("user_id"),
+            lab_id=user_ctx.get("lab_id"),
+            actor_email=user_ctx.get("email"),
+            actor_name=user_ctx.get("full_name"),
+            entity_type="VCF_FILE",
+            error_category="VALIDATION_BAD_REQUEST",
+            metadata={"filename": filename, "error": str(val_err)},
+        )
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"message": str(val_err), "code": "BAD_REQUEST"},
         )
     except Exception as exc:
+        log_activity(
+            action_type=ActionType.FILE_VALIDATION_FAILED,
+            status="FAILURE",
+            user_id=user_ctx.get("user_id"),
+            lab_id=user_ctx.get("lab_id"),
+            actor_email=user_ctx.get("email"),
+            actor_name=user_ctx.get("full_name"),
+            entity_type="VCF_FILE",
+            error_category="SERVER_ERROR",
+            metadata={"filename": filename, "error": str(exc)},
+        )
         logger.exception("Unexpected error during VCF validation")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -514,11 +640,28 @@ async def validate_vcf_file(
 
 @router.get("/demo")
 def get_demo_vcf(
+    filename: Optional[str] = Query(None, description="Optional specific demo VCF filename"),
     authorization: Optional[str] = Header(None),
     db: Session = Depends(get_db),
 ):
     """Returns a safe clinical demonstration VCF string for authenticated laboratory testing."""
     _resolve_current_user_context(authorization, db)
+
+    if filename:
+        from backend.services.vcf_storage_service import load_demo_vcf
+        content = load_demo_vcf(filename)
+        if content is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"message": f"Demo VCF file '{filename}' not found.", "code": "DEMO_NOT_FOUND"},
+            )
+        return {
+            "success": True,
+            "filename": filename,
+            "description": f"GRCh38 clinical demonstration dataset for {filename}.",
+            "content": content.strip(),
+        }
+
     return {
         "success": True,
         "filename": "clinical_demo_panel.vcf",
@@ -633,6 +776,17 @@ async def annotate_variants_endpoint(
 
     default_assembly = str(body.get("assembly") or "GRCh38").strip()
 
+    log_activity(
+        action_type=ActionType.ANALYSIS_STARTED,
+        status="STARTED",
+        user_id=user_ctx.get("user_id"),
+        lab_id=user_ctx.get("lab_id"),
+        actor_email=user_ctx.get("email"),
+        actor_name=user_ctx.get("full_name"),
+        entity_type="VARIANT_BATCH",
+        metadata={"variant_count": len(variants_list), "assembly": default_assembly},
+    )
+
     # 3. Safe Per-Variant Annotation with Bounded Concurrency
     annotator = get_variant_annotator()
     prioritizer = get_variant_prioritizer()
@@ -737,6 +891,20 @@ async def annotate_variants_endpoint(
         if ann.get("quality_warning") and ann.get("quality_warning") not in merged_quality_warnings:
             merged_quality_warnings.append(ann.get("quality_warning"))
 
+        # Attach CNN exploratory sequence analysis
+        cnn_res = raw_var.get("cnn_analysis") if isinstance(raw_var, dict) else None
+        if not cnn_res and isinstance(raw_var, dict):
+            try:
+                cnn_analyzer = get_cnn_variant_analyzer()
+                cnn_res = cnn_analyzer.analyze_variant(raw_var)
+            except Exception as cnn_err:
+                cnn_res = {
+                    "status": "INFERENCE_FAILED",
+                    "error": str(cnn_err),
+                    "is_eligible": False,
+                    "disclaimer": EXPLORATORY_DISCLAIMER,
+                }
+
         results.append({
             "variant_id": input_var_id,
             "input_index": idx,
@@ -750,13 +918,33 @@ async def annotate_variants_endpoint(
             "evidence_completeness": prio.get("evidence_completeness"),
             "limitations": prio.get("limitations", []),
             "requires_manual_review": prio.get("requires_manual_review", True),
+            "cnn_analysis": cnn_res,
         })
+
+    annotated_cnt = sum(1 for r in results if r["annotation"].get("annotation_status") == "ANNOTATED")
+    partial_cnt = sum(1 for r in results if r["annotation"].get("annotation_status") == "PARTIAL")
+
+    log_activity(
+        action_type=ActionType.ANALYSIS_COMPLETED,
+        status="SUCCESS",
+        user_id=user_ctx.get("user_id"),
+        lab_id=user_ctx.get("lab_id"),
+        actor_email=user_ctx.get("email"),
+        actor_name=user_ctx.get("full_name"),
+        entity_type="VARIANT_BATCH",
+        metadata={
+            "total_variants": len(results),
+            "annotated_count": annotated_cnt,
+            "partial_count": partial_cnt,
+            "assembly": default_assembly,
+        },
+    )
 
     return {
         "success": True,
         "total_variants": len(results),
-        "annotated_count": sum(1 for r in results if r["annotation"].get("annotation_status") == "ANNOTATED"),
-        "partial_count": sum(1 for r in results if r["annotation"].get("annotation_status") == "PARTIAL"),
+        "annotated_count": annotated_cnt,
+        "partial_count": partial_cnt,
         "unannotated_count": sum(
             1 for r in results if r["annotation"].get("annotation_status") in ("UNANNOTATED", "FAILED", "UNSUPPORTED")
         ),
@@ -768,3 +956,83 @@ async def annotate_variants_endpoint(
             "lab_id": user_ctx.get("lab_id"),
         },
     }
+
+
+@router.post("/cnn-analyze")
+async def analyze_variants_cnn_endpoint(
+    request: Request,
+    authorization: Optional[str] = Header(None),
+    db: Session = Depends(get_db),
+):
+    """Authenticated endpoint to perform paired 201-nt reference vs alternate sequence analysis on the production CNN.
+
+    Scientific Principles:
+    - Reuses production 10-class CNN ('best_cnn_model.keras') unchanged.
+    - Strictly GRCh38 validated reference windows.
+    - Calculates per-class score differences (delta = P_alt - P_ref).
+    - Labeled prominently as exploratory sequence motif sensitivity, NOT ACMG classification or disease probability.
+    """
+    user_ctx = _resolve_current_user_context(authorization, db)
+
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"message": "Malformed JSON payload.", "code": "MALFORMED_JSON"},
+        )
+
+    if not isinstance(body, dict):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"message": "Request body must be a JSON object.", "code": "MALFORMED_INPUT"},
+        )
+
+    variants_list = body.get("variants") or body.get("records") or []
+    if not isinstance(variants_list, list) or len(variants_list) == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"message": "At least one variant record is required in 'variants' list.", "code": "EMPTY_BATCH"},
+        )
+
+    if len(variants_list) > MAX_ANNOTATION_BATCH_SIZE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "message": f"Variant batch size ({len(variants_list)}) exceeds maximum allowed limit of {MAX_ANNOTATION_BATCH_SIZE}.",
+                "code": "BATCH_SIZE_EXCEEDED",
+            },
+        )
+
+    cnn_analyzer = get_cnn_variant_analyzer()
+    analysis_results = cnn_analyzer.analyze_batch(variants_list)
+
+    log_activity(
+        action_type=ActionType.ANALYSIS_COMPLETED,
+        status="SUCCESS",
+        user_id=user_ctx.get("user_id"),
+        lab_id=user_ctx.get("lab_id"),
+        actor_email=user_ctx.get("email"),
+        actor_name=user_ctx.get("full_name"),
+        entity_type="VARIANT_BATCH",
+        metadata={
+            "action": "CNN_SEQUENCE_ANALYSIS",
+            "variant_count": len(variants_list),
+            "eligible_count": sum(1 for r in analysis_results if r.get("is_eligible")),
+        },
+    )
+
+    return {
+        "success": True,
+        "total_variants": len(variants_list),
+        "eligible_count": sum(1 for r in analysis_results if r.get("is_eligible")),
+        "results": analysis_results,
+        "model_info": {
+            "model_name": "GenomeAI_Optimized_SE_ResCNN",
+            "checkpoint": "best_cnn_model.keras",
+            "input_length": 201,
+            "num_classes": 10,
+        },
+        "disclaimer": EXPLORATORY_DISCLAIMER,
+    }
+

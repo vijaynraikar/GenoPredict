@@ -18,11 +18,28 @@ from pydantic import BaseModel, Field
 # Base Directory of the Project
 BASE_DIR = Path(__file__).resolve().parents[2]
 
+try:
+    from dotenv import load_dotenv
+
+    for env_file in [BASE_DIR / ".env", BASE_DIR / "backend" / ".env"]:
+        if env_file.exists():
+            load_dotenv(dotenv_path=env_file, override=True)
+except Exception:
+    pass
+
 
 class AppSettings(BaseModel):
     PROJECT_NAME: str = "GenomeAI Clinical Genomic Engine"
     VERSION: str = "2.0.0"
     DEBUG: bool = os.getenv("DEBUG", "false").lower() in ("true", "1", "yes")
+
+    # AI Chat Assistant (Gemini)
+    GEMINI_API_KEY: str = Field(
+        default_factory=lambda: os.getenv("GEMINI_API_KEY", "")
+    )
+    GEMINI_MODEL: str = Field(
+        default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+    )
 
     # Database
     DATABASE_URL: str = Field(

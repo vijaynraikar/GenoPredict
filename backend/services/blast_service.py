@@ -267,10 +267,41 @@ def parse_results(xml_output: str, query_len: int) -> dict[str, Any]:
             "ncbi_url": ncbi_url,
         }
 
+        reference_alignments = []
+        for candidate in record.alignments[: max(BLAST_MAX_RESULTS, 5)]:
+            candidate_hsp = candidate.hsps[0] if candidate.hsps else None
+            if not candidate_hsp:
+                continue
+            candidate_title = str(candidate.title or "")
+            candidate_accession = candidate.accession or "N/A"
+            if candidate_accession == "N/A" and "|" in candidate_title:
+                title_parts = candidate_title.split("|")
+                for title_index, title_part in enumerate(title_parts):
+                    if title_part in ("ref", "gb", "emb", "dbj") and title_index + 1 < len(title_parts):
+                        candidate_accession = title_parts[title_index + 1]
+                        break
+            candidate_alignment_length = int(candidate_hsp.align_length or 0)
+            candidate_identity = (
+                (float(candidate_hsp.identities) / candidate_alignment_length) * 100.0
+                if candidate_alignment_length else 0.0
+            )
+            reference_alignments.append({
+                "title": candidate_title,
+                "accession": str(candidate_accession),
+                "query_start": int(candidate_hsp.query_start),
+                "query_end": int(candidate_hsp.query_end),
+                "subject_start": int(candidate_hsp.sbjct_start),
+                "subject_end": int(candidate_hsp.sbjct_end),
+                "query_alignment": str(candidate_hsp.query or ""),
+                "subject_alignment": str(candidate_hsp.sbjct or ""),
+                "identity_percent": round(candidate_identity, 4),
+            })
+
         return {
             "status": "completed",
             "query_length": query_len,
             "top_hit": top_hit,
+            "reference_alignments": reference_alignments,
         }
     except Exception as exc:
         logger.info(f"Biopython parse fallback to ElementTree due to: {exc}")
@@ -291,6 +322,8 @@ def format_response(
         "execution_time_ms": round(execution_time_ms, 2),
         "top_hit": result_data.get("top_hit"),
     }
+    if "reference_alignments" in result_data:
+        res["reference_alignments"] = result_data["reference_alignments"]
     if "error" in result_data:
         res["error"] = result_data["error"]
     if "message" in result_data and not result_data.get("top_hit"):

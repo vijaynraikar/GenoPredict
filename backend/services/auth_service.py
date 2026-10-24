@@ -1,6 +1,7 @@
 """Authentication and JWT Token Service for GenomeAI LIS.
 
-Implements PBKDF2 password hashing and HMAC-SHA256 / PyJWT bearer tokens.
+Implements Argon2id password hashing (with legacy PBKDF2 verification)
+and cryptographically signed HMAC-SHA256 JWT bearer tokens.
 """
 
 from __future__ import annotations
@@ -14,29 +15,59 @@ import secrets
 import time
 from typing import Any, Dict, Optional
 
+try:
+    from argon2 import PasswordHasher
+    from argon2.exceptions import InvalidHashError, VerifyMismatchError
+
+    _argon2_hasher = PasswordHasher()
+except ImportError:
+    _argon2_hasher = None
+
 SECRET_KEY = os.getenv("GENOMEAI_SECRET_KEY", "genomeai_clinical_lis_secret_key_2026_x89412")
-TOKEN_EXPIRE_SECONDS = 86400 * 7  # 7 days expiration
+# Short-lived access token: 8 hours by default, configurable via env
+TOKEN_EXPIRE_SECONDS = int(os.getenv("GENOMEAI_TOKEN_EXPIRE_SECONDS", str(3600 * 8)))
 
 
 def get_password_hash(password: str) -> str:
-    """Hashes a password using PBKDF2-HMAC-SHA256 with random salt."""
+    """Hashes a password using Argon2id with random salt.
+    
+    Falls back to PBKDF2-HMAC-SHA256 if Argon2 is not installed.
+    """
+    if _argon2_hasher is not None:
+        return _argon2_hasher.hash(password)
+
     salt = secrets.token_hex(16)
     key = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 100000)
     return f"pbkdf2:sha256:100000${salt}${key.hex()}"
 
 
 def verify_password(plain_password: str, password_hash: str) -> bool:
-    """Verifies a plain password against its PBKDF2 hash string."""
+    """Verifies a plain password against Argon2id or legacy PBKDF2 hash string."""
+    if not password_hash or not plain_password:
+        return False
+
+    # Check Argon2id hash
+    if password_hash.startswith("$argon2"):
+        if _argon2_hasher is not None:
+            try:
+                return _argon2_hasher.verify(password_hash, plain_password)
+            except (VerifyMismatchError, InvalidHashError):
+                return False
+            except Exception:
+                return False
+        return False
+
+    # Legacy PBKDF2 hash verification
     try:
         parts = password_hash.split("$")
-        if len(parts) != 3 or not parts[0].startswith("pbkdf2:sha256"):
-            return False
-        salt = parts[1]
-        target_key = parts[2]
-        key = hashlib.pbkdf2_hmac(
-            "sha256", plain_password.encode("utf-8"), salt.encode("utf-8"), 100000
-        )
-        return hmac.compare_digest(key.hex(), target_key)
+        if len(parts) == 3 and parts[0].startswith("pbkdf2:sha256"):
+            salt = parts[1]
+            target_key = parts[2]
+            key = hashlib.pbkdf2_hmac(
+                "sha256", plain_password.encode("utf-8"), salt.encode("utf-8"), 100000
+            )
+            return hmac.compare_digest(key.hex(), target_key)
+        return False
     except Exception:
         return False
 
@@ -67,7 +98,9 @@ def create_access_token(data: dict, expires_in: int = TOKEN_EXPIRE_SECONDS) -> s
 def decode_access_token(token: str) -> Optional[Dict[str, Any]]:
     """Decodes and validates a signed JWT bearer token."""
     try:
-        parts = token.split(".")
+        if not token:
+            return None
+        parts = token.strip().split(".")
         if len(parts) != 3:
             return None
         header_b64, payload_b64, sig_b64 = parts

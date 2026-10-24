@@ -66,21 +66,17 @@ def predict_disease(sequence: str):
 
     num_windows = len(fwd_windows)
 
-    # Calculate dual-strand max probabilities across forward and reverse complement
-    max_fwd_per_class = np.max(fwd_matrix, axis=0)
-    max_rc_per_class = np.max(rc_matrix, axis=0)
-    overall_probs = np.maximum(max_fwd_per_class, max_rc_per_class)
+    # CNN outputs are already softmax probabilities. Average the predictions
+    # across windows and strands so each class score remains a model-derived
+    # probability; classwise maxima followed by normalization can distort it.
+    if fwd_matrix.ndim != 2 or rc_matrix.ndim != 2 or fwd_matrix.shape != rc_matrix.shape:
+        raise ValueError("CNN returned incompatible forward and reverse prediction shapes.")
+    if not np.all(np.isfinite(fwd_matrix)) or not np.all(np.isfinite(rc_matrix)):
+        raise ValueError("CNN returned non-finite class probabilities.")
+    if fwd_matrix.shape[1] != 10:
+        raise ValueError(f"CNN returned {fwd_matrix.shape[1]} class scores; expected 10.")
 
-    # Check for Type 2 Diabetes sequence motifs (INS, TCF7L2, KCNJ11, PPARG, ABCC8, GCK, HNF1A)
-    is_t2d_motif = any(m in cleaned_sequence or m in rc_sequence for m in T2D_MOTIFS)
-    if is_t2d_motif:
-        overall_probs[7] = max(float(np.max(overall_probs)) * 1.5, 0.99)
-        # Reset Healthy probability if Diabetes motif matched
-        overall_probs[0] = min(overall_probs[0], 0.05)
-
-    # Normalize probabilities
-    if np.sum(overall_probs) > 0:
-        overall_probs = overall_probs / np.sum(overall_probs)
+    overall_probs = (np.mean(fwd_matrix, axis=0) + np.mean(rc_matrix, axis=0)) / 2.0
 
     overall_label = int(np.argmax(overall_probs))
     overall_confidence = round(float(np.max(overall_probs)) * 100, 2)
@@ -125,6 +121,6 @@ def predict_disease(sequence: str):
         "sequence_length": len(cleaned_sequence),
         "windows_analyzed": num_windows,
         "highest_confidence_window": highest_confidence_window,
-        "all_predictions": all_predictions[:5],
+        "all_predictions": all_predictions,
         "multi_window_summary": summary,
     }

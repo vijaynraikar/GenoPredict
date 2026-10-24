@@ -1,10 +1,10 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Upload, Sparkles, FileText, ShieldCheck, Dna, Activity,
   CheckCircle2, AlertCircle, RefreshCw, User, BookOpen, Award, FileCheck, Database,
-  Sliders, ChevronDown, ChevronUp, Copy, Trash2, Download, Clipboard, Check, Info, FileSpreadsheet, Layers, Cpu
+  Sliders, ChevronDown, ChevronUp, Copy, Download, Clipboard, Check, Info, FileSpreadsheet, Layers, Cpu, Search
 } from 'lucide-react';
 
 import PageLayout from '../components/PageLayout';
@@ -18,66 +18,10 @@ import SHAPAttributionViewer from '../components/SHAPAttributionViewer';
 import AnalysisProgressModal from '../components/AnalysisProgressModal';
 import SupportingEvidenceSummary from '../components/Predict/SupportingEvidenceSummary';
 import { useToast } from '../context/ToastContext';
+import { parseAndCleanSequence, parseSequenceFile } from '../utils/sequenceFileParser';
+import { fileBelongsToPatient } from '../utils/patientSequenceOwnership';
 
-import { predictSequenceExtended, downloadPredictionReport, fetchHealth, fetchModelMetrics } from '../api/client';
-
-const SAMPLE_201_SEQUENCE =
-  'A'.repeat(50) + 'T'.repeat(50) + 'G'.repeat(50) + 'C'.repeat(50) + 'A';
-
-const PRESET_SAMPLES = [
-  {
-    name: 'BRCA2 (Hereditary Breast)',
-    seq: 'TGTGTTTCTGACATAATTTCATTGAGCGCAAATATATCTGAAACTTCTAGCAATAAAACTAGTAGTGCAGATACCCAAAAAGTGGCCATTATTGAACTTAGAGATGGGTGGTATGCTGTTAAGGCCCAGTTAGATCCTCCCCTCTTAGCTGTCTTAAAGAATGGCAGACTGACAGTTGGTCAGAAGATTATTCTTCATGGA',
-  },
-  {
-    name: 'PALB2 (Breast Cancer)',
-    seq: 'GTGCCAGGCAAATAGTAATTGTTAACTTTCATCATCATCATCATCATCAAACACATCTTGATTTACCTTTCACTTGAATAAATAATTTTTCGTGCTGTTATTTGTGTGAGGTGACTTCTTCCTTGGACCTGTTAACAATCGACAGGCTAGAAGTTGGCAAAAGTGGTTCACAATGATCTGATGCTGGGGTGCAGGCTGATG',
-  },
-  {
-    name: 'TP53 (Lung Cancer)',
-    seq: 'GAGGCAAGCAGAGGCTGGGGCACAGCAGGCCAGTGTGCAGGGTGGCAAGTGGCTCCTGACCTGGAGTCTTCCAGTGTGATGATGGTGAGGATGGGCCTCCAGTTCATGCCGCCCATGCAGGAACTGTTACACATGTAGTTGTAGTGGATGGTGGTACAGTCAGAGCCAACCTAGGAGATAACACAGGCCCAAGATGAGGCC',
-  },
-  {
-    name: 'PSEN2 (Alzheimer\'s)',
-    seq: 'GGCCGGGAGCATCAGCCCTTTGCCTTCTCCCTCAGCATCTACACGCCATTCACTGAGGACACACCCTCGGTGGGCCAGCGCCTCCTCAACTCCGTGCTGATCACCCTCATCATGATCAGCGTCATCGTGGTTATGACCATCTTCTTGGTGGTGCTCTACAAGTACCGCTGCTACAAGGTGAGGCCCTGGCCCTGCCCTCCA',
-  },
-  {
-    name: 'LRRK2 (Parkinson\'s)',
-    seq: 'CATTCAAGTGAATGTCACGGAAAGCAAATATCAACAGGAATGTGAGCAGGCCCAGTTTGAAAGCAAACACAAGAGGGTTTTGTGTCTTTCCCTCCAGGCTGGCGCTTCTTCTTCCCCTGTGATTCTCGTTGGCACACATTTGGATGTTTCTGATGAGAAGCAACGCAAAGCCTGCATGAGTAAAATCACCAAGGAACTCCT',
-  },
-  {
-    name: 'FLT3 (Leukemia)',
-    seq: 'TACCATGATAACGACACAACACAAAATAGCCGTATAAAAATAAGTAGGAAATAGCAGCCTCACATTGCCCCTGACAACATAGTTGGAATCACTCATGATAACTCGAGCCAATCCAAAGTCACATATCTTCACCACTTTCCCGTGGGTGACAAGCACGTTCCTGGCGGCCAGGTCTCTGTGAACACACTGTCAAGAATGACA',
-  },
-  {
-    name: 'KCNJ11 (Type 2 Diabetes)',
-    seq: 'GGTCTCAGCCCTGCGGTGGGCTTGGGCAGTCTTCATGAAGATGCAGCCAAGCATGATGGCGTTGATCATGAGCCCCACGATGTTCTGCACGATGAGGATCGGGATGGCCAGTGGGCACTCCTCAGTCACCATGCGCCCCCCAAAGCCAATAGTCACTTGGACCTCAATGGAGAAAAGGAAGGCAGACGAGAAGGAGTGGAT',
-  },
-  {
-    name: 'APC (Colorectal Cancer)',
-    seq: 'TGTAGTTCATTATCATCTTTGTCATCAGCTGAAGATGAAATAGGATGTAATCAGACGACACAGGAAGCAGATTCTGCTAATACCCTGCAAATAGCAGAAAAAAAAGAAAAGATTGGAACTAGGTCAGCTGAAGATCCTGTGAGCGAAGTTCCAGCAGTGTCACAGCACCCTAGAACCAAATCCAGCAGACTGCAGGGTTCT',
-  },
-  {
-    name: 'BARD1 (Normal / Healthy)',
-    seq: 'AAACAAAACTAGTCTAATTCATTTCTTAATTCTCTCAAATCCAACACTTACATTCAAATTTTAGAATCCAGCATCCATTGAGAATCCCAAGCATACACTTTAAGGTACTTTGAACTGCATCACCAGGAACAACAACATGAGTTACTAAAATACAAAAAAAGCAGTAAGAGAAAGAAAGATACAAGCCAAAGTATTTCTTTG',
-  },
-];
-
-function parseAndCleanSequence(text) {
-  if (!text) return { rawHeader: '', cleanedSequence: '' };
-  let rawStr = String(text);
-  const lines = rawStr.split(/\r?\n/);
-  const headerLine = lines.find((l) => l.startsWith('>')) || '';
-  const seqLines = lines.filter((l) => !l.startsWith('>'));
-  let cleanedSequence = seqLines
-    .join('')
-    .replace(/\b(LOCUS|DEFINITION|ACCESSION|VERSION|KEYWORDS|SOURCE|ORGANISM|FEATURES|ORIGIN|\/\/)\b.*/gi, '')
-    .replace(/\d+/g, '')
-    .replace(/\s+/g, '')
-    .toUpperCase()
-    .replace(/[^ATGCN]/g, '');
-  return { rawHeader: headerLine, cleanedSequence };
-}
+import { predictSequenceExtended, downloadPredictionReport, fetchHealth, fetchModelMetrics, fetchPatientById } from '../api/client';
 
 function generateSampleId() {
   return `SAM-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -85,13 +29,22 @@ function generateSampleId() {
 
 export default function PredictPage() {
   const navigate = useNavigate();
-  const { showSuccess, showError, showInfo } = useToast();
+  const { showSuccess, showError } = useToast();
 
   // Form State
-  const [sampleId, setSampleId] = useState(generateSampleId);
+  const [sampleId, setSampleId] = useState('');
   const [patientId, setPatientId] = useState('');
+  const [patientDetails, setPatientDetails] = useState(null);
+  const [verifiedPatientId, setVerifiedPatientId] = useState('');
+  const [isFetchingPatient, setIsFetchingPatient] = useState(false);
+  const [patientLookupError, setPatientLookupError] = useState('');
+  const patientLookupRequestRef = useRef(0);
+  const fileUploadRequestRef = useRef(0);
+  const sequenceFileInputRef = useRef(null);
   const [sequence, setSequence] = useState('');
   const [fastaHeader, setFastaHeader] = useState('');
+  const [selectedFileName, setSelectedFileName] = useState('');
+  const [fileOwnerPatientId, setFileOwnerPatientId] = useState('');
   const [selectedModel, setSelectedModel] = useState('cnn');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [modelMetrics, setModelMetrics] = useState(null);
@@ -158,28 +111,153 @@ export default function PredictPage() {
     return { isValid: true, message: `Sequence verified (${sequenceLength} bp). Ready for inference.`, code: 'OK' };
   }, [cleanedSeq, sequenceLength]);
 
+  const handlePatientIdChange = (event) => {
+    const nextId = event.target.value;
+    setPatientId(nextId);
+    setPatientLookupError('');
+    if (nextId.trim().toUpperCase() !== verifiedPatientId.toUpperCase()) {
+      patientLookupRequestRef.current += 1;
+      fileUploadRequestRef.current += 1;
+      setPatientDetails(null);
+      setVerifiedPatientId('');
+      setSampleId('');
+      setSequence('');
+      setFastaHeader('');
+      setSelectedFileName('');
+      setFileOwnerPatientId('');
+      if (sequenceFileInputRef.current) sequenceFileInputRef.current.value = '';
+      setResult(null);
+      setIsFetchingPatient(false);
+    }
+  };
+
+  const handleFetchPatient = async () => {
+    const requestedId = patientId.trim();
+    if (!requestedId) {
+      setPatientLookupError('Enter a Patient ID to look up the existing record.');
+      showError('Enter a Patient ID to look up the existing record.');
+      return;
+    }
+
+    const requestId = ++patientLookupRequestRef.current;
+    fileUploadRequestRef.current += 1;
+    setIsFetchingPatient(true);
+    setPatientLookupError('');
+    setPatientDetails(null);
+    setVerifiedPatientId('');
+    setSampleId('');
+    setSequence('');
+    setFastaHeader('');
+    setSelectedFileName('');
+    setFileOwnerPatientId('');
+    if (sequenceFileInputRef.current) sequenceFileInputRef.current.value = '';
+    setResult(null);
+
+    try {
+      const response = await fetchPatientById(requestedId);
+      if (patientLookupRequestRef.current !== requestId) return;
+      const patient = response?.patient;
+      if (!patient?.patient_id || patient.patient_id.trim().toUpperCase() !== requestedId.toUpperCase()) {
+        throw new Error('The returned patient record did not match the requested Patient ID.');
+      }
+      setPatientDetails(patient);
+      setPatientId(patient.patient_id);
+      setVerifiedPatientId(patient.patient_id);
+      setSampleId(patient.sample_id || patient.accession_number || generateSampleId());
+      showSuccess(`Loaded patient record for ${patient.patient_id}. Upload the DNA sequence file next.`);
+    } catch (error) {
+      if (patientLookupRequestRef.current !== requestId) return;
+      const status = error.response?.status;
+      const detail = error.response?.data?.detail;
+      const message = status === 404
+        ? `Patient '${requestedId}' was not found in the database.`
+        : (typeof detail === 'string' ? detail : detail?.message) || error.message || 'Could not load this patient record.';
+      setPatientLookupError(message);
+      setPatientDetails(null);
+      setVerifiedPatientId('');
+      setSampleId('');
+      showError(message);
+    } finally {
+      if (patientLookupRequestRef.current === requestId) setIsFetchingPatient(false);
+    }
+  };
+
   const handleFileUpload = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!verifiedPatientId || verifiedPatientId.toUpperCase() !== patientId.trim().toUpperCase()) {
+      showError('Fetch and verify a patient record before selecting a DNA sequence file.');
+      e.target.value = '';
+      return;
+    }
+    setSequence('');
+    setFastaHeader('');
+    setSelectedFileName('');
+    setFileOwnerPatientId('');
+    const filePatientId = verifiedPatientId;
+    const lookupRevision = patientLookupRequestRef.current;
+    const uploadRequestId = ++fileUploadRequestRef.current;
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    if (!['fasta', 'fa', 'fna', 'txt'].includes(extension)) {
+      showError('Choose a FASTA (.fasta, .fa, .fna) or plain text (.txt) DNA sequence file.');
+      e.target.value = '';
+      return;
+    }
     const reader = new FileReader();
     reader.onload = (event) => {
+      if (
+        patientLookupRequestRef.current !== lookupRevision ||
+        fileUploadRequestRef.current !== uploadRequestId
+      ) return;
       const content = event.target?.result;
-      if (typeof content === 'string') {
-        setSequence(content);
-        showSuccess(`Loaded sequence file: ${file.name}`);
+      if (typeof content !== 'string') {
+        showError('The selected sequence file could not be read as text.');
+        return;
+      }
+      let parsedFile;
+      try {
+        parsedFile = parseSequenceFile(content);
+      } catch (parseError) {
+        showError(parseError.message);
+        e.target.value = '';
+        return;
+      }
+      const { rawHeader, cleanedSequence } = parsedFile;
+      setSequence(cleanedSequence);
+      setFastaHeader(rawHeader);
+      setSelectedFileName(file.name);
+      setFileOwnerPatientId(filePatientId);
+      showSuccess(`Loaded and validated ${file.name} (${cleanedSequence.length} bp).`);
+    };
+    reader.onerror = () => {
+      if (fileUploadRequestRef.current === uploadRequestId) {
+        showError('The selected sequence file could not be read.');
       }
     };
     reader.readAsText(file);
   };
 
   const handleRunPrediction = async () => {
+    if (!patientDetails || !verifiedPatientId || verifiedPatientId.toUpperCase() !== patientId.trim().toUpperCase()) {
+      showError('Fetch and verify the patient record before running an analysis.');
+      return;
+    }
+    if (!selectedFileName || !fileBelongsToPatient(fileOwnerPatientId, verifiedPatientId)) {
+      showError('Upload a DNA sequence file for this patient before running an analysis.');
+      return;
+    }
     if (!validation.isValid) {
       showError(validation.message);
       return;
     }
     setIsAnalyzing(true);
     try {
-      const res = await predictSequenceExtended(cleanedSeq, { model: selectedModel });
+      const res = await predictSequenceExtended(cleanedSeq, {
+        model: selectedModel,
+        patientId: verifiedPatientId,
+        sampleId,
+        fileName: selectedFileName,
+      });
       if (res && res.success) {
         showSuccess(`Inference complete!`);
         navigate('/analysis-result', { 
@@ -187,8 +265,11 @@ export default function PredictPage() {
             result: res.result, 
             selectedModel, 
             sampleId, 
-            patientId, 
-            cleanedSeq 
+            patientId: verifiedPatientId,
+            patientName: patientDetails.full_name,
+            patientDetails,
+            cleanedSeq,
+            uploadedFileName: selectedFileName,
           } 
         });
       } else {
@@ -210,7 +291,7 @@ export default function PredictPage() {
     try {
       const blob = await downloadPredictionReport(cleanedSeq, {
         model: selectedModel,
-        patientName: patientId || 'Anonymous Patient',
+        patientId: verifiedPatientId || '',
       });
       const url = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
       const link = document.createElement('a');
@@ -227,65 +308,88 @@ export default function PredictPage() {
     }
   };
 
+  const patientInfo = patientDetails
+    ? [
+        ['Patient ID', patientDetails.patient_id],
+        ['Patient name', patientDetails.full_name],
+        ['Date of birth', patientDetails.dob],
+        ['Age', patientDetails.age !== null && patientDetails.age !== undefined ? `${patientDetails.age} years` : null],
+        ['Sex', patientDetails.gender],
+        ['Existing sample ID', patientDetails.sample_id],
+      ].filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== '')
+    : [];
+
   return (
     <PageLayout
       title="Genomic Sequence Analysis"
-      subtitle="Input raw DNA sequence or upload FASTA file for multi-model neural disease risk prediction"
+      subtitle="Look up a patient, review the existing details, then upload a DNA sequence file for prediction"
     >
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Sequence Input Workbench */}
-        <div className="lg:col-span-2 space-y-6">
+      <div className="space-y-6">
+        <Card>
+          <CardHeader title="Patient Lookup" subtitle="Fetch an existing patient record before selecting a DNA sequence file" icon={Search} />
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <input
+              type="text"
+              value={patientId}
+              disabled={isFetchingPatient || isAnalyzing}
+              onChange={handlePatientIdChange}
+              onKeyDown={(event) => event.key === 'Enter' && handleFetchPatient()}
+              placeholder="Enter Patient ID"
+              aria-label="Patient ID"
+              className="min-w-0 flex-1 rounded-xl border border-slate-800 bg-slate-950/80 p-3 font-mono text-sm text-slate-100 focus:border-emerald-500/50 focus:outline-none"
+            />
+            <Button
+              variant="cyan"
+              icon={Search}
+              onClick={handleFetchPatient}
+              isLoading={isFetchingPatient}
+              isDisabled={isFetchingPatient || !patientId.trim()}
+            >
+              Fetch Patient
+            </Button>
+          </div>
+          {patientLookupError && <p role="alert" className="mt-3 text-xs text-rose-300">{patientLookupError}</p>}
+          {verifiedPatientId && <p className="mt-3 text-xs text-emerald-300">Patient record verified. You can now upload a DNA sequence file.</p>}
+        </Card>
+
+        {patientDetails && (
+          <Card>
+            <CardHeader title="Patient Details" subtitle="Existing details retrieved from the patient database" icon={User} />
+            <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+              {patientInfo.map(([label, value]) => (
+                <div key={label} className="min-w-0 rounded-xl border border-slate-800 bg-slate-950/50 p-3">
+                  <div className="text-xs font-semibold text-slate-400">{label}</div>
+                  <div className="mt-1 break-words text-slate-100">{value}</div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
+
+        {patientDetails && verifiedPatientId && (
+        <div className="space-y-6">
           <Card gradient glow>
             <CardHeader
               title="DNA Sequence Workbench"
-              subtitle="Enter 201+ bp nucleotide sequence or load pre-tested genomic sample"
+              subtitle="Upload one sequence containing at least 201 bases (A, T, G, C, or N)"
               icon={Dna}
               action={
                 <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-emerald-400 border border-slate-700 cursor-pointer transition-colors">
                   <Upload className="w-4 h-4" />
-                  <span>Upload FASTA</span>
-                  <input type="file" accept=".fasta,.fa,.txt,.fna" onChange={handleFileUpload} className="hidden" />
+                  <span>Upload sequence</span>
+                  <input ref={sequenceFileInputRef} type="file" accept=".fasta,.fa,.fna,.txt,text/plain" onChange={handleFileUpload} disabled={isAnalyzing} className="hidden" />
                 </label>
               }
             />
 
             <div className="space-y-4">
-              {/* Presets Row */}
-              <div className="flex items-center gap-2 flex-wrap text-xs">
-                <span className="text-slate-400 font-semibold">Presets:</span>
-                {PRESET_SAMPLES.map((preset, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => {
-                      setSequence(preset.seq);
-                      showInfo(`Loaded ${preset.name}`);
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-emerald-500/20 hover:text-emerald-300 text-slate-300 border border-slate-700/80 transition-colors text-[11px] font-medium cursor-pointer"
-                  >
-                    {preset.name}
-                  </button>
-                ))}
-              </div>
-
-              {/* Sequence Textarea */}
-              <div className="relative">
-                <textarea
-                  value={sequence}
-                  onChange={(e) => setSequence(e.target.value)}
-                  placeholder="Paste raw nucleotide sequence (A, T, G, C, N) or FASTA format (>header)..."
-                  rows={6}
-                  className="w-full p-4 rounded-xl bg-slate-950/80 border border-slate-800 text-slate-100 font-mono text-xs focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/50 transition-all resize-none"
-                />
-
-                {sequence && (
-                  <button
-                    onClick={() => setSequence('')}
-                    className="absolute top-3 right-3 p-1.5 rounded-lg bg-slate-800/80 text-slate-400 hover:text-slate-200 transition-colors"
-                    title="Clear sequence"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 text-sm text-slate-300">
+                {selectedFileName ? (
+                  <span><strong className="text-slate-100">Selected file:</strong> {selectedFileName}</span>
+                ) : (
+                  <span>Select a .fasta, .fa, .fna, or .txt file to begin.</span>
                 )}
+                {fastaHeader && <div className="mt-2 font-mono text-xs text-slate-400">{fastaHeader}</div>}
               </div>
 
               {/* Validation & Stats Bar */}
@@ -320,7 +424,7 @@ export default function PredictPage() {
                 icon={Sparkles}
                 onClick={handleRunPrediction}
                 isLoading={isAnalyzing}
-                isDisabled={!validation.isValid}
+                isDisabled={!validation.isValid || !selectedFileName || !fileBelongsToPatient(fileOwnerPatientId, verifiedPatientId) || isAnalyzing}
                 className="w-full justify-center text-sm"
               >
                 Run Multi-Model Genomic Prediction
@@ -338,36 +442,7 @@ export default function PredictPage() {
 
 
         </div>
-
-        {/* Right Column: Sample Metadata */}
-        <div className="space-y-6">
-          <Card>
-            <CardHeader title="Sample Metadata" subtitle="Patient and clinical specimen identifiers" icon={User} />
-
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="block text-slate-400 mb-1 font-semibold">Specimen ID</label>
-                <input
-                  type="text"
-                  value={sampleId}
-                  onChange={(e) => setSampleId(e.target.value)}
-                  className="w-full p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-slate-100 font-mono text-xs focus:outline-none focus:border-emerald-500/50"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-400 mb-1 font-semibold">Patient Name / Identifier</label>
-                <input
-                  type="text"
-                  value={patientId}
-                  onChange={(e) => setPatientId(e.target.value)}
-                  placeholder="e.g. Jane Doe (PT-9812)"
-                  className="w-full p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-slate-100 text-xs focus:outline-none focus:border-emerald-500/50"
-                />
-              </div>
-            </div>
-          </Card>
-        </div>
+        )}
       </div>
 
       <AnalysisProgressModal isOpen={isAnalyzing} onClose={() => setIsAnalyzing(false)} />

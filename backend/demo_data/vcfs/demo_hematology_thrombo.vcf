@@ -1,0 +1,18 @@
+##fileformat=VCFv4.2
+##fileDate=20261022
+##source=GenomeAISyntheticDemoPanel
+##reference=GRCh38.p14
+##synthetic=true
+##comment="Synthetic demonstration panel for Hereditary Thrombophilia & Hemochromatosis. Alleles verified against GRCh38 human reference assembly. Demonstration dataset only."
+##INFO=<ID=DP,Number=1,Type=Integer,Description="Total Read Depth">
+##INFO=<ID=AF,Number=A,Type=Float,Description="Allele Frequency">
+##INFO=<ID=GENE,Number=1,Type=String,Description="Associated Gene Symbol">
+##INFO=<ID=CLNSIG,Number=1,Type=String,Description="ClinVar Clinical Significance">
+##FILTER=<ID=PASS,Description="All quality filters passed">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic Depths">
+##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Read Depth">
+##FORMAT=<ID=GQ,Number=1,Type=Integer,Description="Genotype Quality">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	DEMO_HEM_SAMPLE
+chr1	169519049	rs6025	T	C	999	PASS	DP=152;AF=0.50;GENE=F5;CLNSIG=Pathogenic	GT:AD:DP:GQ	0/1:76,76:152:99
+chr6	26093141	rs1800562	A	G	980	PASS	DP=140;AF=0.48;GENE=HFE;CLNSIG=Pathogenic	GT:AD:DP:GQ	0/1:72,68:140:99
