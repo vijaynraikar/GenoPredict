@@ -473,7 +473,14 @@ def should_attach_clinical_disclaimer(intent: str, query: str, reply: str) -> bo
 
 
 def _format_local_capabilities() -> str:
-    return _format_local_project_answer("What does the GenomeAI project do?")
+    return (
+        "### GenomeAI Assistant Capabilities\n\n"
+        "- **Explain report terminology**: define pathogenic, likely pathogenic, VUS, benign, ClinVar review status, and ACMG/AMP criteria in plain language.\n"
+        "- **Summarize case findings**: describe the variants, genes, prioritization tiers, and validation status stored in a loaded case report.\n"
+        "- **Review evidence**: explain ClinVar significance, review stars, local knowledge matches, reference-allele checks, and conflict flags without inventing evidence.\n"
+        "- **Help navigate GenomeAI**: point you to the Dashboard, New Analysis, Case History, Patient Database, Activity Logs, and report pages.\n\n"
+        "Ask a question about a loaded case, a genomic term, or a workflow step."
+    )
 
 
 def _load_genomeai_project_facts() -> Dict[str, Any]:

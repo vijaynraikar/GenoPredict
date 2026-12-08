@@ -44,7 +44,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
           </div>
           <div className="flex flex-col">
             <span className="text-sm font-bold text-[#E7F4F4] tracking-tight leading-none flex items-center">
-              Genome<span className="text-[#19E6E6]">AI</span>
+              Geno<span className="text-[#19E6E6]">Predict</span>
             </span>
             <span className="text-[9px] font-semibold tracking-wider text-[#A5F3F3] uppercase mt-0.5">
               Glass Lab LIS

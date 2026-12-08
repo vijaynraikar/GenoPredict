@@ -46,3 +46,7 @@ scratch/
 # Raw Datasets Directory
 datasets/
 data/
+
+# Frontend static source data (needed by the production build)
+!frontend/src/data/
+!frontend/src/data/**

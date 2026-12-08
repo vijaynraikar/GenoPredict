@@ -384,6 +384,11 @@ export default function VcfCaseReportPage() {
   const isDiscrepant = hasIndicationGeneMismatch || hasNeuromuscularInCancer || hasFileMismatch ||
     variantsWithMissingCoords.length > 0 || hasUnresolvedAnnotations || hasReferenceValidationGaps ||
     (caseRecord?.review_required ?? false) || discrepancyFlags.length > 0;
+  // The banner is shown only for explicit or verifiable stand-alone discrepancies.
+  // Missing reference-validation metadata alone must not flag a report for review.
+  const showDiscrepancyBanner = (caseRecord?.review_required === true) || discrepancyFlags.length > 0 ||
+    hasIndicationGeneMismatch || hasNeuromuscularInCancer || hasFileMismatch ||
+    variantsWithMissingCoords.length > 0;
 
   const reportEvidenceRows = variants.map((variant) => ({
     variant,
@@ -621,13 +626,36 @@ export default function VcfCaseReportPage() {
           </div>
         </header>
 
+        {showDiscrepancyBanner && (
+          <section className="mt-4 rounded-2xl border border-amber-500/50 bg-amber-500/10 p-5 print:border-amber-600 print:bg-amber-50" role="alert">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-300 print:text-amber-700" />
+              <div>
+                <h2 className="text-sm font-bold text-amber-100 print:text-amber-900">Clinical Discrepancy Notice</h2>
+                <p className="mt-1 text-xs leading-relaxed text-amber-100/90 print:text-amber-900">
+                  Mandatory Review status: this case contains data that require qualified laboratory director review before
+                  any clinical interpretation. Computational findings are not a diagnosis.
+                </p>
+                {discrepancyFlags.length > 0 && (
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-amber-100/90 print:text-amber-900">
+                    {discrepancyFlags.map((flag, index) => <li key={`${index}-${flag}`}>{flag}</li>)}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
         <section className="mt-6 rounded-2xl border border-[rgba(147,231,231,0.2)] bg-[#0D3033] p-5 sm:p-7 print:border-gray-300 print:bg-white">
           <h2 className="text-base font-bold">Patient Details</h2>
           <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
             <div><dt className="text-xs text-[#A9C2C4] print:text-gray-500">Patient Name</dt><dd className="mt-1 font-semibold">{patientName}</dd></div>
             <div><dt className="text-xs text-[#A9C2C4] print:text-gray-500">Patient ID</dt><dd className="mt-1 font-semibold font-mono whitespace-nowrap max-sm:whitespace-normal max-sm:break-all">{patientId}</dd></div>
             <div><dt className="text-xs text-[#A9C2C4] print:text-gray-500">Age / Sex</dt><dd className="mt-1 font-semibold">{ageSex}</dd></div>
+            <div><dt className="text-xs text-[#A9C2C4] print:text-gray-500">Date of Birth</dt><dd className="mt-1 font-semibold">{dobDisplay}</dd></div>
             <div><dt className="text-xs text-[#A9C2C4] print:text-gray-500">Analysis Date</dt><dd className="mt-1 font-semibold">{analysisDate}</dd></div>
+            <div className="sm:col-span-2"><dt className="text-xs text-[#A9C2C4] print:text-gray-500">Symptoms</dt><dd className="mt-1 font-semibold">{formatSymptoms(patient.symptoms)}</dd></div>
+            <div className="sm:col-span-2"><dt className="text-xs text-[#A9C2C4] print:text-gray-500">Family History</dt><dd className="mt-1 font-semibold">{formatFamilyHistory(patient.family_history)}</dd></div>
             <div className="sm:col-span-2"><dt className="text-xs text-[#A9C2C4] print:text-gray-500">Test Indication</dt><dd className="mt-1 font-semibold">{testIndication}</dd></div>
             <div className="sm:col-span-2"><dt className="text-xs text-[#A9C2C4] print:text-gray-500">VCF File</dt><dd className="mt-1 break-all font-mono text-xs">{fileName}</dd></div>
           </dl>
@@ -652,6 +680,69 @@ export default function VcfCaseReportPage() {
             </ul>
           )}
           <p className="mt-3 text-xs text-[#A9C2C4] print:text-gray-600">GRCh38 validation: {grch38ValidationSummary} ClinVar matched {clinvarMatchedCount} of {variants.length} variant(s).</p>
+        </section>
+
+        <section id="exploratory-sequence-context-cnn-" className="mt-4 rounded-2xl border border-[rgba(147,231,231,0.2)] bg-[#0D3033] p-5 sm:p-7 print:border-gray-300 print:bg-white">
+          <h2 className="text-base font-bold">Exploratory Sequence Context (CNN)</h2>
+          <p className="mt-1 text-xs text-[#A9C2C4] print:text-gray-600">
+            Exploratory sequence-pattern sensitivity only. These model outputs are not clinical pathogenicity calls,
+            calibrated disease probabilities, or a diagnosis.
+          </p>
+          {(() => {
+            const cnnVariants = variants.filter((variant) => variant.cnn_analysis);
+            if (cnnVariants.length === 0) {
+              return <p className="mt-3 text-sm text-[#A9C2C4] print:text-gray-600">CNN sequence-context analysis was not recorded for this case.</p>;
+            }
+            return (
+              <ul className="mt-3 space-y-3">
+                {cnnVariants.map((variant, index) => {
+                  const cnn = variant.cnn_analysis || {};
+                  const chromosome = variant.chromosome || variant.chrom;
+                  const position = variant.position ?? variant.pos;
+                  const locus = formatLocus(chromosome, position);
+                  const comparison = cnn.comparison || {};
+                  const eligible = cnn.is_eligible === true;
+                  const motifLabel = comparison.top_class_changed ? 'Divergent Motif' : 'Stable Motif';
+                  const ineligibleLabel = String(cnn.status || '').toUpperCase() === 'MISSING_COORDINATES'
+                    ? 'Ineligible (Missing Coordinates)'
+                    : `Ineligible (${cnn.status || 'Not Run'})`;
+                  return (
+                    <li key={`${variant.gene || 'variant'}-${index}`} className="rounded-lg bg-[#071D20]/50 p-3 print:border print:border-gray-200 print:bg-white">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <strong className="text-sm">{variant.gene || 'Unassigned gene'}</strong>
+                        <span className="font-mono text-xs text-[#A9C2C4] print:text-gray-600">{variant.variant || variant.hgvs_c || 'Variant'}</span>
+                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${eligible
+                          ? (comparison.top_class_changed ? 'border-amber-400/60 bg-amber-400/10 text-amber-200 print:text-amber-800' : 'border-emerald-400/60 bg-emerald-400/10 text-emerald-200 print:text-emerald-800')
+                          : 'border-amber-400/60 bg-amber-400/10 text-amber-200 print:text-amber-800'}`}>
+                          {eligible ? motifLabel : ineligibleLabel}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-[#A9C2C4] print:text-gray-600">Locus: <span className="font-mono">{locus}</span></p>
+                      {eligible ? (
+                        <div className="mt-2 text-xs text-[#D9ECEC] print:text-gray-800">
+                          {typeof cnn.divergence_score === 'number' && <p>Divergence score: {cnn.divergence_score.toFixed(2)}</p>}
+                          {cnn.reference_prediction?.predicted_disease && (
+                            <p>Reference: {cnn.reference_prediction.predicted_disease}
+                              {typeof cnn.reference_prediction.confidence === 'number' ? ` (${(cnn.reference_prediction.confidence * 100).toFixed(1)}%)` : ''}
+                            </p>
+                          )}
+                          {cnn.alternate_prediction?.predicted_disease && (
+                            <p>Alternate: {cnn.alternate_prediction.predicted_disease}
+                              {typeof cnn.alternate_prediction.confidence === 'number' ? ` (${(cnn.alternate_prediction.confidence * 100).toFixed(1)}%)` : ''}
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="mt-2 text-xs leading-relaxed text-amber-100/90 print:text-amber-900">
+                          {cnn.reason || 'A verified 201-nucleotide GRCh38 window could not be constructed for this variant.'}
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            );
+          })()}
         </section>
 
         <section className="mt-4 rounded-2xl border border-[rgba(147,231,231,0.2)] bg-[#0D3033] p-5 sm:p-7 print:border-gray-300 print:bg-white">

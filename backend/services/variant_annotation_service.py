@@ -318,10 +318,19 @@ class VariantAnnotationService:
         self.cache_service = cache_service
         self.clinvar_reference = clinvar_reference or get_clinvar_reference_service()
         self._semaphore: Optional[asyncio.Semaphore] = None
+        self._semaphore_loop: Optional[asyncio.AbstractEventLoop] = None
 
     def _get_semaphore(self) -> asyncio.Semaphore:
-        if self._semaphore is None:
+        # An asyncio.Semaphore is bound to the event loop where it is first used.
+        # Re-create it when the service is reused under a different loop (e.g. tests
+        # or multiple TestClient contexts) to avoid cross-loop RuntimeErrors.
+        try:
+            current_loop = asyncio.get_running_loop()
+        except RuntimeError:
+            current_loop = None
+        if self._semaphore is None or self._semaphore_loop is not current_loop:
             self._semaphore = asyncio.Semaphore(self.max_concurrency)
+            self._semaphore_loop = current_loop
         return self._semaphore
 
     def lookup_local_knowledge(self, norm_var: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], List[str]]:

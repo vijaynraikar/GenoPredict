@@ -152,6 +152,95 @@ class ReportBuilder:
         value = str(value).strip()
         return value or None
 
+    def _render_reference_comparison(self):
+        status = self.result.get("sequence_reference_status")
+        if isinstance(status, dict) and status.get("available") is False:
+            if self._section("Sequence Reference Comparison"):
+                self._text_block("Reference comparison unavailable", max_lines=1)
+                reason = status.get("reason")
+                if reason:
+                    self._text_block(str(reason), max_lines=3)
+
+        reference = self.result.get("sequence_reference")
+        if not isinstance(reference, dict):
+            return
+        if not (reference.get("verified") or reference.get("alignment_verified") or reference.get("source")):
+            return
+        if not self._section("Sequence Reference Comparison"):
+            return
+
+        source = reference.get("source")
+        if source:
+            self._info_row("Reference source", str(source)[:90])
+            self.y -= 14
+        assembly = reference.get("assembly")
+        if assembly:
+            self._info_row("Assembly", str(assembly))
+            self.y -= 14
+        chromosome = reference.get("chromosome")
+        start = reference.get("start_position")
+        end = reference.get("end_position")
+        locus = ""
+        if chromosome and start is not None and end is not None:
+            locus = f"{chromosome}:{start}-{end}"
+        elif chromosome and start is not None:
+            locus = f"{chromosome}:{start}"
+        if locus:
+            self._info_row("Reference locus", locus)
+            self.y -= 14
+        identity = _safe_probability(reference.get("identity_percent"))
+        if identity is not None:
+            self._info_row("Alignment identity", f"{identity:.2f}%")
+            self.y -= 14
+        coverage = _safe_probability(reference.get("query_coverage_percent"))
+        if coverage is not None:
+            self._info_row("Query coverage", f"{coverage:.2f}%")
+            self.y -= 14
+
+        verified_variants = reference.get("verified_variants")
+        if isinstance(verified_variants, list) and verified_variants:
+            self._text_block("Verified sequence differences:", max_lines=1)
+            for item in verified_variants[:10]:
+                if not isinstance(item, dict):
+                    continue
+                position = item.get("position")
+                ref = item.get("reference")
+                alt = item.get("alternate")
+                if position is not None and ref and alt:
+                    item_locus = f"{chromosome}:{position}" if chromosome else str(position)
+                    if not self._ensure(11):
+                        break
+                    self.pdf.setFillColor(self.text)
+                    self.pdf.setFont("Helvetica", 8.5)
+                    self.pdf.drawString(self.margin, self.y, f"{item_locus}  {ref} \u2192 {alt}")
+                    self.y -= 11
+
+        self._text_block(
+            "Sequence differences alone do not establish disease causation.",
+            max_lines=2,
+            size=8,
+        )
+
+    def _render_evidence(self):
+        evidence = self.result.get("evidence")
+        if not isinstance(evidence, dict) or not evidence:
+            return
+        if not self._section("Genomic Evidence"):
+            return
+        for label, key in (
+            ("Gene", "gene"),
+            ("Variant", "variant"),
+            ("Clinical significance", "clinical_significance"),
+            ("Review status", "review_status"),
+            ("Evidence score", "evidence_score"),
+        ):
+            value = evidence.get(key)
+            if value is not None and str(value).strip():
+                if not self._ensure(14):
+                    break
+                self._info_row(label, str(value)[:90])
+                self.y -= 14
+
     def generate(self):
         self._header()
         self.y -= 24
@@ -181,6 +270,9 @@ class ReportBuilder:
             specimen_type = self.patient_details.get("specimen_type") or self.result.get("specimen_type")
             if specimen_type is not None and str(specimen_type).strip():
                 info.append(("Specimen type", str(specimen_type).strip()))
+            uploaded_filename = self.result.get("uploaded_filename") or self.patient_details.get("uploaded_filename")
+            if uploaded_filename is not None and str(uploaded_filename).strip():
+                info.append(("Uploaded file", str(uploaded_filename).strip()))
             info.append(("Sequence length", f"{len(self.sequence)} bases"))
             for label, value in info:
                 if self._ensure(14):
@@ -243,6 +335,9 @@ class ReportBuilder:
                 self._text_block("Class confidence scores: Not provided.", max_lines=1)
             self.y -= 5
 
+        self._render_reference_comparison()
+        self._render_evidence()
+
         self._footer()
         self.pdf.save()
         self.buffer.seek(0)
@@ -253,5 +348,12 @@ def generate_prediction_report_pdf(
     sequence: str,
     prediction_result: dict,
     patient_details: dict | None = None,
+    patient_name: str | None = None,
+    patient_id: str | None = None,
 ) -> bytes:
-    return ReportBuilder(sequence, prediction_result, patient_details).generate()
+    details = dict(patient_details) if isinstance(patient_details, dict) else {}
+    if patient_name is not None and str(patient_name).strip():
+        details["full_name"] = str(patient_name).strip()
+    if patient_id is not None and str(patient_id).strip():
+        details["patient_id"] = str(patient_id).strip()
+    return ReportBuilder(sequence, prediction_result, details).generate()
